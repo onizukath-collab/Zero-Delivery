@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero Delivery - QR Code & คู่มือติดตั้ง</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; margin: 0; padding: 24px; color: #0f172a; }
+    .card { max-width: 720px; margin: 0 auto; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+    .hdr { background: #1d4ed8; color: #fff; padding: 24px; }
+    .hdr h1 { margin: 0; font-size: 26px; }
+    .hdr p { margin: 6px 0 0; color: #dbeafe; font-size: 14px; }
+    .body { padding: 24px; display: grid; gap: 20px; }
+    .qr-box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px; border: 2px dashed #cbd5e1; border-radius: 16px; }
+    .links { display: grid; gap: 10px; font-size: 14px; }
+    .link-row { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; word-break: break-all; }
+    .steps { font-size: 14px; line-height: 1.7; color: #334155; }
+    .btn { background: #1d4ed8; color: #fff; border: 0; padding: 12px 18px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+    @media print { .btn { display: none; } body { background: #fff; padding: 0; } .card { box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">
+      <h1>Zero Delivery — ร้านได้เต็ม คนส่งได้ชัวร์</h1>
+      <p>สแกน QR Code เพื่อเปิดใช้งานและติดตั้งลงหน้าจอมือถือ / แท็บเล็ต</p>
+    </div>
+    <div class="body">
+      <div class="qr-box">
+        <div id="qrcode"></div>
+        <strong>https://onizukath-collab.github.io/Zero-Delivery</strong>
+        <button class="btn" onclick="window.print()">พิมพ์แผ่น QR Code</button>
+      </div>
+      <div class="links">
+        <div class="link-row"><strong>ลิงก์หลัก (ลูกค้า / รวม):</strong> https://onizukath-collab.github.io/Zero-Delivery/</div>
+        <div class="link-row"><strong>ทางเข้าร้านค้า (Account + PIN):</strong> https://onizukath-collab.github.io/Zero-Delivery/?role=merchant</div>
+        <div class="link-row"><strong>ทางเข้าไรเดอร์ (ลงทะเบียน/รับงาน):</strong> https://onizukath-collab.github.io/Zero-Delivery/?role=rider</div>
+      </div>
+      <div class="steps">
+        <strong>วิธีติดตั้งลงหน้าจอหลัก:</strong><br>
+        • <strong>Android (Chrome / Samsung Internet):</strong> กดจุด 3 จุดมุมขวาบน → เลือก <em>เพิ่มลงในหน้าจอหลัก</em> หรือ <em>ติดตั้งแอป</em><br>
+        • <strong>iPhone / iPad (Safari):</strong> กดปุ่ม <em>แชร์</em> → เลือก <em>เพิ่มไปยังหน้าจอโฮม</em><br>
+        • <strong>อัปเดตอัตโนมัติ:</strong> เมื่อคุณแก้โค้ดบน GitHub Pages แล้ว ร้านค้าและไรเดอร์ไม่ต้องโหลดใหม่ แค่เปิด/รีเฟรชหน้าเว็บ
+      </div>
+    </div>
+  </div>
+  <script>
+    new QRCode(document.getElementById("qrcode"), {
+      text: "https://onizukath-collab.github.io/Zero-Delivery/",
+      width: 240,
+      height: 240,
+      colorDark: "#0f172a",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  </script>
+</body>
+</html>

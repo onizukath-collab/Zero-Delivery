@@ -1,0 +1,50 @@
+{
+  "name": "Zero Delivery - ร้านได้เต็ม คนส่งได้ชัวร์",
+  "short_name": "ZeroDelivery",
+  "description": "แพลตฟอร์มส่งของชุมชน 0% GP บางปลาสร้อย–เฉลิมไทย ชลบุรี",
+  "start_url": "/Zero-Delivery/",
+  "scope": "/Zero-Delivery/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "ทางเข้าร้านค้า (Account + PIN)",
+      "short_name": "ร้านค้า",
+      "url": "/Zero-Delivery/?role=merchant",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "ทางเข้าไรเดอร์ (ลงทะเบียน/รับงาน)",
+      "short_name": "ไรเดอร์",
+      "url": "/Zero-Delivery/?role=rider",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
