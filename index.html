@@ -28,20 +28,12 @@
         </div>
       </div>
 
-      <!-- Persistent Home Menu + Role Switcher -->
-      <nav class="flex items-center bg-blue-800/70 p-1 rounded-xl gap-1 text-xs sm:text-sm font-medium relative">
-        <!-- ปุ่มหน้าหลัก (แสดงทุกหน้าของผู้ใช้) -->
-        <div class="relative">
-          <button id="btn-home-menu" onclick="toggleHomeMenu()" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 font-bold shadow-sm hover:bg-amber-300 transition flex items-center gap-1">
-            หน้าหลัก <span class="text-[10px]">▼</span>
-          </button>
-          <div id="home-dropdown" class="hidden absolute right-0 sm:left-0 mt-2 w-48 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50">
-            <button onclick="goHomeSub('home')" class="w-full text-left px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-blue-50 flex items-center gap-2">🏠 หน้าหลัก / รวมร้าน</button>
-            <button onclick="goHomeSub('news')" class="w-full text-left px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-blue-50 flex items-center gap-2 border-t border-slate-100">📰 หน้าข่าวสาร</button>
-            <button onclick="goHomeSub('ads')" class="w-full text-left px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-amber-50 text-amber-800 flex items-center gap-2 border-t border-slate-100">📢 หน้าฝากร้าน / โฆษณา</button>
-          </div>
-        </div>
-        <button id="tab-customer" onclick="switchRole('customer')" class="px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition">ลูกค้า</button>
+      <!-- Direct Nav: หน้าหลัก (no dropdown) + Role Switcher -->
+      <nav class="flex items-center bg-blue-800/70 p-1 rounded-xl gap-1 text-xs sm:text-sm font-medium">
+        <button id="btn-home-menu" onclick="goHomeDirect()" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 font-bold shadow-sm hover:bg-amber-300 transition">
+          หน้าหลัก
+        </button>
+        <button id="tab-customer" onclick="switchRole('customer'); if(currentCustomerMode==='news') filterCategory('ทั้งหมด');" class="px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition">ลูกค้า</button>
         <button id="tab-merchant" onclick="switchRole('merchant')" class="px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition">ร้านค้า</button>
         <button id="tab-rider" onclick="switchRole('rider')" class="px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition">ไรเดอร์</button>
       </nav>
@@ -935,12 +927,18 @@
 
     function closeQrModal() {
       document.getElementById("qr-modal").classList.add("hidden");
-      setCustomerMode("news");
+      setCustomerMode("list");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     // Customer Order Tracker (NO rider face photo)
     function renderCustomerOrderTracker() {
       const box = document.getElementById("customer-order-tracker");
+      // ไม่แสดงกล่องติดตามออเดอร์ในหน้าหลัก (news) — แสดงเฉพาะในหน้าเพจลูกค้า (list/shop)
+      if (currentCustomerMode === "news") {
+        box.classList.add("hidden");
+        return;
+      }
       const lastId = localStorage.getItem(KEYS.lastOrderId);
       const order = getOrders().find(o => o.id === lastId);
       if (!order) { box.classList.add("hidden"); return; }
@@ -1591,39 +1589,12 @@
       }
     }
 
-    // ---------- HOME DROPDOWN MENU (SHOWS ON ALL VIEWS) ----------
-    function toggleHomeMenu() {
-      const dd = document.getElementById("home-dropdown");
-      if (dd) dd.classList.toggle("hidden");
-    }
-
-    function goHomeSub(target) {
-      const dd = document.getElementById("home-dropdown");
-      if (dd) dd.classList.add("hidden");
+    // ---------- HOME DIRECT BUTTON (NO DROPDOWN) ----------
+    function goHomeDirect() {
       switchRole("customer");
-      if (target === "home") {
-        filterCategory("ทั้งหมด");
-      } else if (target === "news") {
-        setCustomerMode("news");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } else if (target === "ads") {
-        setCustomerMode("news");
-        setTimeout(() => {
-          const el = document.getElementById("ad-cta-container");
-          if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-        }, 80);
-      }
+      setCustomerMode("news");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
-
-    // Close dropdown when clicking outside
-    document.addEventListener("click", (e) => {
-      const btn = document.getElementById("btn-home-menu");
-      const dd = document.getElementById("home-dropdown");
-      if (!dd || !btn) return;
-      if (!btn.contains(e.target) && !dd.contains(e.target)) {
-        dd.classList.add("hidden");
-      }
-    });
 
     function renderNewsAndAds() {
       const s = getAdSettings();
