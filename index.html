@@ -1272,10 +1272,23 @@
       location.reload();
     }
 
-    // Init
+    // Init (ล็อกโหมดเมื่อเข้าผ่าน Shortcut ?role=merchant หรือ ?role=rider)
     setCustomerMode("news");
-	
-  if ("serviceWorker" in navigator) {
+    const params = new URLSearchParams(window.location.search);
+    const roleParam = params.get("role");
+    const roleNav = document.querySelector("header nav");
+
+    if (roleParam === "merchant" || roleParam === "rider") {
+      // ซ่อนแถบสลับบทบาทด้านบน (ลูกค้า | ร้านค้า | ไรเดอร์)
+      if (roleNav) roleNav.classList.add("hidden");
+      switchRole(roleParam);
+      if (roleParam === "merchant") {
+        // บังคับเปิดหน้าล็อกอินร้านค้า (Account + PIN) ถ้ายังไม่เคยล็อกอิน
+        renderMerchantView();
+      }
+    }
+
+    if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       });
