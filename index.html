@@ -20,7 +20,7 @@
   <!-- Sticky Header -->
   <header class="sticky top-0 z-40 bg-blue-700 text-white shadow-md">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 cursor-pointer" onclick="switchRole('customer'); setCustomerMode('news');">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="goHomeDirect()">
         <div class="w-10 h-10 rounded-xl bg-white text-blue-700 font-extrabold flex items-center justify-center text-lg shadow">ZD</div>
         <div>
           <h1 class="font-bold text-lg leading-tight">Zero Delivery</h1>
@@ -44,15 +44,6 @@
 
     <!-- ===================== 1. CUSTOMER VIEW ===================== -->
     <section id="view-customer" class="space-y-4">
-      <!-- Merchant Own-Shop Preview Banner (Locks scope to merchant's own shop only) -->
-      <div id="merchant-shop-preview-bar" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
-        <div class="text-xs sm:text-sm font-bold text-emerald-900">
-          🏪 โหมดพรีวิวหน้าร้านของตัวเอง (ซ่อนข่าวสาร/รวมร้าน/ค้นหา เพื่อไม่ให้ปะปน)
-        </div>
-        <button onclick="exitMerchantShopPreview()" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow">
-          ← กลับแดชบอร์ดร้านค้า
-        </button>
-      </div>
       <!-- Customer Active Order Tracker (Always visible on top across all customer modes, NO rider face photo) -->
       <div id="customer-order-tracker" class="hidden bg-white rounded-2xl p-4 sm:p-5 border-2 border-blue-300 shadow-sm space-y-2.5"></div>
       <!-- Category Pills (Single Row Horizontal Scroll) -->
@@ -679,15 +670,11 @@
       if (btnHome) btnHome.style.display = "";
 
       if (savedRole === "merchant") {
-        // ร้านค้า: ซ่อนปุ่มไรเดอร์ ปุ่มลูกค้า และปุ่มหน้าหลักเสมอ ไม่ให้เผลอไปเปิดรวมร้าน/ข่าวสาร
+        // ร้านค้า: คงปุ่ม "หน้าหลัก" ไว้ ซ่อนเฉพาะปุ่มไรเดอร์กับลูกค้า
         tabRider.style.display = "none";
         tabCustomer.style.display = "none";
-        if (btnHome) btnHome.style.display = "none";
-        if (merchantPreviewActive) {
-          tabMerchant.style.display = "none";
-        }
       } else if (savedRole === "rider") {
-        // ไรเดอร์: ตัดปุ่มลูกค้าและปุ่มร้านค้าออกทั้งหมด ไม่ให้ไปยุ่งกับฝั่งลูกค้า
+        // ไรเดอร์: ตัดปุ่มลูกค้าและปุ่มร้านค้าออกทั้งหมด
         tabCustomer.style.display = "none";
         tabMerchant.style.display = "none";
         if (btnHome) btnHome.style.display = "none";
@@ -704,13 +691,11 @@
       const newsMode = document.getElementById("customer-mode-news");
       const listMode = document.getElementById("customer-mode-list");
       const shopMode = document.getElementById("customer-mode-shop");
-      const previewBar = document.getElementById("merchant-shop-preview-bar");
       if (catBar) catBar.classList.toggle("hidden", hidden);
       if (searchWrap) searchWrap.classList.toggle("hidden", hidden);
       if (newsMode && hidden) newsMode.classList.add("hidden");
       if (listMode && hidden) listMode.classList.add("hidden");
       if (shopMode && hidden) shopMode.classList.add("hidden");
-      if (previewBar) previewBar.classList.toggle("hidden", !hidden);
     }
 
     function openMerchantOwnShopPreview() {
@@ -732,13 +717,6 @@
       }
       applyNavVisibility("merchant");
       window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function exitMerchantShopPreview() {
-      merchantPreviewActive = false;
-      setCustomerScopeHidden(false);
-      applyNavVisibility("merchant");
-      switchRole("merchant");
     }
 
     function selectInitialRole(role) {
@@ -770,13 +748,6 @@
         }
       });
       const savedRole = localStorage.getItem(KEYS.savedRole);
-      if (savedRole === "merchant" && role === "customer" && !merchantPreviewActive) {
-        const shopId = localStorage.getItem(KEYS.merchantSession);
-        if (shopId) {
-          openMerchantOwnShopPreview();
-          return;
-        }
-      }
       if (savedRole === "rider" && role !== "rider") {
         // ป้องกันไรเดอร์หลุดไปหน้าอื่น ยกเว้นแอดมินที่เปิดผ่าน URL
         if (role !== "admin") {
@@ -792,8 +763,7 @@
       }
       if (role !== "customer" && merchantPreviewActive) {
         merchantPreviewActive = false;
-        const previewBar = document.getElementById("merchant-shop-preview-bar");
-        if (previewBar) previewBar.classList.add("hidden");
+        setCustomerScopeHidden(false);
       }
       applyNavVisibility(savedRole);
       if (role === "customer") { renderCustomerOrderTracker(); renderNewsAndAds(); }
@@ -1682,6 +1652,8 @@
 
     // ---------- HOME DIRECT BUTTON (NO DROPDOWN) ----------
     function goHomeDirect() {
+      merchantPreviewActive = false;
+      setCustomerScopeHidden(false);
       switchRole("customer");
       setCustomerMode("news");
       window.scrollTo({ top: 0, behavior: "smooth" });
