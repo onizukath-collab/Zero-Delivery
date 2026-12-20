@@ -214,7 +214,7 @@
             <button onclick="setMerchantTab('active')" id="merch-tab-active" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white">ออเดอร์กำลังดำเนินการ</button>
             <button onclick="setMerchantTab('history')" id="merch-tab-history" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">ประวัติรายวัน</button>
             <button onclick="setMerchantTab('media')" id="merch-tab-media" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">รูปโลโก้/แบนเนอร์/เมนู</button>
-            <button onclick="openMerchantOwnShopPreview()" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">👁️ ดูหน้าร้านของฉัน</button>
+            <button onclick="openMerchantOwnShopPreview()" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">👁️ ดูหน้าลูกค้า (เฉพาะร้านฉัน)</button>
             <button onclick="merchantLogout()" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">ออกจากระบบ / เปลี่ยนร้าน</button>
           </div>
         </div>
@@ -679,12 +679,12 @@
       if (btnHome) btnHome.style.display = "";
 
       if (savedRole === "merchant") {
-        // ร้านค้า: ซ่อนปุ่มไรเดอร์ และถ้าอยู่ในโหมดพรีวิวร้านตัวเองให้ซ่อนปุ่มอื่นบนหัวเว็บเพื่อล็อกขอบเขต
+        // ร้านค้า: ซ่อนปุ่มไรเดอร์ ปุ่มลูกค้า และปุ่มหน้าหลักเสมอ ไม่ให้เผลอไปเปิดรวมร้าน/ข่าวสาร
         tabRider.style.display = "none";
+        tabCustomer.style.display = "none";
+        if (btnHome) btnHome.style.display = "none";
         if (merchantPreviewActive) {
-          tabCustomer.style.display = "none";
           tabMerchant.style.display = "none";
-          if (btnHome) btnHome.style.display = "none";
         }
       } else if (savedRole === "rider") {
         // ไรเดอร์: ตัดปุ่มลูกค้าและปุ่มร้านค้าออกทั้งหมด ไม่ให้ไปยุ่งกับฝั่งลูกค้า
@@ -698,35 +698,45 @@
       }
     }
 
+    function setCustomerScopeHidden(hidden) {
+      const catBar = document.querySelector("#view-customer > .flex.items-center.gap-2.overflow-x-auto");
+      const searchWrap = document.getElementById("customer-search-wrap");
+      const newsMode = document.getElementById("customer-mode-news");
+      const listMode = document.getElementById("customer-mode-list");
+      const shopMode = document.getElementById("customer-mode-shop");
+      const previewBar = document.getElementById("merchant-shop-preview-bar");
+      if (catBar) catBar.classList.toggle("hidden", hidden);
+      if (searchWrap) searchWrap.classList.toggle("hidden", hidden);
+      if (newsMode && hidden) newsMode.classList.add("hidden");
+      if (listMode && hidden) listMode.classList.add("hidden");
+      if (shopMode && hidden) shopMode.classList.add("hidden");
+      if (previewBar) previewBar.classList.toggle("hidden", !hidden);
+    }
+
     function openMerchantOwnShopPreview() {
       const shopId = localStorage.getItem(KEYS.merchantSession);
       if (!shopId) return;
       merchantPreviewActive = true;
-      switchRole("customer");
-      openShop(shopId);
-      // ซ่อนแถบหมวดหมู่, ช่องค้นหา และปุ่มกลับไปหน้ารวมร้าน เพื่อโชว์เฉพาะหน้าร้านของตัวเอง
-      const catBar = document.querySelector("#view-customer > .flex.items-center.gap-2.overflow-x-auto");
-      const searchWrap = document.getElementById("customer-search-wrap");
-      const backToListBtn = document.querySelector("#customer-mode-shop > button");
-      const previewBar = document.getElementById("merchant-shop-preview-bar");
-      if (catBar) catBar.classList.add("hidden");
-      if (searchWrap) searchWrap.classList.add("hidden");
-      if (backToListBtn) backToListBtn.classList.add("hidden");
-      if (previewBar) previewBar.classList.remove("hidden");
+      currentRole = "customer";
+      currentCustomerMode = "shop";
+      ["customer", "merchant", "rider", "admin"].forEach(r => {
+        const view = document.getElementById(`view-${r}`);
+        if (view) view.classList.toggle("hidden", r !== "customer");
+      });
+      setCustomerScopeHidden(true);
+      renderCustomerOrderTracker();
+      const tracker = document.getElementById("customer-order-tracker");
+      if (tracker && tracker.classList.contains("hidden")) {
+        tracker.classList.remove("hidden");
+        tracker.innerHTML = `<div class="text-center text-sm text-slate-500 py-4">ยังไม่มีออเดอร์ล่าสุดสำหรับติดตามสถานะ</div>`;
+      }
       applyNavVisibility("merchant");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function exitMerchantShopPreview() {
       merchantPreviewActive = false;
-      const catBar = document.querySelector("#view-customer > .flex.items-center.gap-2.overflow-x-auto");
-      const searchWrap = document.getElementById("customer-search-wrap");
-      const backToListBtn = document.querySelector("#customer-mode-shop > button");
-      const previewBar = document.getElementById("merchant-shop-preview-bar");
-      if (catBar) catBar.classList.remove("hidden");
-      if (searchWrap) searchWrap.classList.remove("hidden");
-      if (backToListBtn) backToListBtn.classList.remove("hidden");
-      if (previewBar) previewBar.classList.add("hidden");
+      setCustomerScopeHidden(false);
       applyNavVisibility("merchant");
       switchRole("merchant");
     }
@@ -760,6 +770,13 @@
         }
       });
       const savedRole = localStorage.getItem(KEYS.savedRole);
+      if (savedRole === "merchant" && role === "customer" && !merchantPreviewActive) {
+        const shopId = localStorage.getItem(KEYS.merchantSession);
+        if (shopId) {
+          openMerchantOwnShopPreview();
+          return;
+        }
+      }
       if (savedRole === "rider" && role !== "rider") {
         // ป้องกันไรเดอร์หลุดไปหน้าอื่น ยกเว้นแอดมินที่เปิดผ่าน URL
         if (role !== "admin") {
