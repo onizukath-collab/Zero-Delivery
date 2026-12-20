@@ -12,8 +12,8 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
   <link rel="manifest" href="./manifest.json" />
-<meta name="theme-color" content="#1d4ed8" />
-<link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
@@ -389,11 +389,38 @@
     </div>
   </div>
 
+  <!-- Onboarding Role Picker Modal (แสดงเมื่อเปิดครั้งแรกและยังไม่ได้เลือกบทบาท) -->
+  <div id="role-picker-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-700 text-white font-extrabold flex items-center justify-center text-2xl shadow">ZD</div>
+      <div>
+        <h2 class="text-xl font-extrabold text-slate-900">ยินดีต้อนรับสู่ Zero Delivery</h2>
+        <p class="text-xs text-slate-500 mt-1">เลือกประเภทการใช้งานสำหรับเครื่องนี้ (เปลี่ยนทีหลังได้)</p>
+      </div>
+      <div class="space-y-2.5">
+        <button onclick="selectInitialRole('customer')" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">
+          🛒 ฉันเป็นลูกค้า (สั่งของ)
+        </button>
+        <button onclick="selectInitialRole('merchant')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">
+          🏪 ฉันเป็นร้านค้า (รับออเดอร์)
+        </button>
+        <button onclick="selectInitialRole('rider')" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow transition">
+          🛵 ฉันเป็นไรเดอร์ (ส่งของ)
+        </button>
+      </div>
+    </div>
+  </div>
+
   <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-8 space-y-2">
     <div>Zero Delivery - ร้านได้เต็ม คนส่งได้ชัวร์ • บางปลาสร้อย–เฉลิมไทย ชลบุรี (MVP localStorage Sync)</div>
-    <button onclick="clearAppTestData()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100">
-      ล้างข้อมูลเทสต์แอปนี้ (คงเว็บอื่นไว้)
-    </button>
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <button onclick="resetSavedRole()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold hover:bg-slate-200">
+        เปลี่ยนประเภทผู้ใช้
+      </button>
+      <button onclick="clearAppTestData()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100">
+        ล้างข้อมูลเทสต์แอปนี้ (คงเว็บอื่นไว้)
+      </button>
+    </div>
   </footer>
 
   <script>
@@ -422,7 +449,8 @@
       merchantSession: "zd_merchant_session_v21",
       riderProfile: "zd_rider_profile_v21",
       riderDocs: "zd_rider_docs_v21",
-      lastOrderId: "zd_last_order_id_v21"
+      lastOrderId: "zd_last_order_id_v21",
+      savedRole: "zd_saved_role_v1"
     };
 
     let currentRole = "customer";
@@ -488,7 +516,47 @@
       if (currentRole === "rider") renderRiderView();
     });
 
-    // ---------- ROLE NAVIGATION ----------
+    // ---------- ROLE VISIBILITY & NAVIGATION ----------
+    function applyNavVisibility(savedRole) {
+      const tabCustomer = document.getElementById("tab-customer");
+      const tabMerchant = document.getElementById("tab-merchant");
+      const tabRider = document.getElementById("tab-rider");
+      if (!tabCustomer || !tabMerchant || !tabRider) return;
+
+      // รีเซ็ตก่อน
+      tabCustomer.style.display = "";
+      tabMerchant.style.display = "";
+      tabRider.style.display = "";
+
+      if (savedRole === "merchant") {
+        // ร้านค้า: สลับดูหน้าลูกค้าได้ และกลับมาหน้าร้านค้าได้ (ซ่อนปุ่มไรเดอร์)
+        tabRider.style.display = "none";
+      } else if (savedRole === "rider") {
+        // ไรเดอร์: สลับดูหน้าลูกค้าได้ และกลับมาหน้าไรเดอร์ได้ (ซ่อนปุ่มร้านค้า)
+        tabMerchant.style.display = "none";
+      } else if (savedRole === "customer") {
+        // ลูกค้า: แสดงเฉพาะลูกค้า (ซ่อนร้านค้าและไรเดอร์)
+        tabMerchant.style.display = "none";
+        tabRider.style.display = "none";
+      }
+    }
+
+    function selectInitialRole(role) {
+      localStorage.setItem(KEYS.savedRole, role);
+      const modal = document.getElementById("role-picker-modal");
+      if (modal) modal.classList.add("hidden");
+      applyNavVisibility(role);
+      switchRole(role);
+      if (role === "merchant") renderMerchantView();
+      if (role === "rider") renderRiderView();
+    }
+
+    function resetSavedRole() {
+      localStorage.removeItem(KEYS.savedRole);
+      const modal = document.getElementById("role-picker-modal");
+      if (modal) modal.classList.remove("hidden");
+    }
+
     function switchRole(role) {
       currentRole = role;
       ["customer", "merchant", "rider"].forEach(r => {
@@ -815,7 +883,6 @@
       const activeOrders = orders.filter(o => !isClosed(o.status));
       const closedOrders = orders.filter(o => isClosed(o.status));
 
-      // Active Panel (Fix #2: separate merchantConfirmedRiderPickup from riderAccepted; Fix #4: own rider checkbox before verify)
       const activeWrap = document.getElementById("merch-panel-active");
       if (activeOrders.length === 0) {
         activeWrap.innerHTML = `<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">ยังไม่มีออเดอร์ที่กำลังดำเนินการ</div>`;
@@ -823,7 +890,6 @@
         activeWrap.innerHTML = activeOrders.map(o => {
           const verifiedLocked = o.status !== "pending_payment";
           const readyLocked = o.foodReady || isClosed(o.status);
-          // ปุ่ม "3. ไรเดอร์รับออเดอร์ไปแล้ว (ฝั่งร้านกดยืนยัน)" แยกจากสถานะที่ไรเดอร์กดรับงาน!
           const merchantConfirmRiderLocked = !!o.merchantConfirmedRiderPickup || o.status === "pending_payment" || isClosed(o.status);
 
           return `
@@ -876,7 +942,6 @@
         }).join("");
       }
 
-      // Daily History Panel (Grouped by date, expandable ORD-xxxxx • S001)
       const histWrap = document.getElementById("merch-panel-history");
       if (closedOrders.length === 0) {
         histWrap.innerHTML = `<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">ยังไม่มีประวัติออเดอร์ที่ปิดงานแล้ว</div>`;
@@ -917,7 +982,6 @@
         `).join("");
       }
 
-      // Media previews
       const media = getMedia()[shopId] || {};
       const bp = document.getElementById("merch-banner-preview");
       bp.innerHTML = media.banner ? `<img src="${media.banner}" class="w-full h-full object-cover">` : "ยังไม่มีแบนเนอร์";
@@ -969,7 +1033,6 @@
       renderMerchantView();
     }
 
-    // แยกปุ่มฝั่งร้านค้าออกมาต่างหาก ไม่ทับ/ไม่โดนล็อกเพราะไรเดอร์กดรับงาน
     function merchantMarkRiderAccepted(id) {
       const orders = getOrders();
       const o = orders.find(x => x.id === id);
@@ -1119,7 +1182,6 @@
         return;
       }
 
-      // Active Jobs (PRIVACY: Hide food total, show ONLY rider fee! Fix #3: MANDATORY photo on pickup)
       const active = orders.filter(o => ["verified_calling_rider", "rider_accepted", "rider_picked_up"].includes(o.status));
       if (active.length === 0) {
         container.innerHTML = `<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">ยังไม่มีงานที่ร้านยืนยันยอดและเรียกไรเดอร์</div>`;
@@ -1180,7 +1242,6 @@
       renderRiderView();
     }
 
-    // ย่อและบีบอัดรูปด้วย Canvas ก่อนเก็บลง localStorage (กันรูปจากกล้องแท็บเล็ตใหญ่เกินโควตา 5 MB)
     function compressImage(file, maxW = 600, quality = 0.6, cb) {
       const reader = new FileReader();
       reader.onload = () => {
@@ -1205,7 +1266,6 @@
       reader.readAsDataURL(file);
     }
 
-    // บังคับต้องถ่าย/แนบรูปบิลหรือถุงสินค้าก่อนยืนยันรับของ
     function riderPickUp(id, input) {
       const file = input && input.files && input.files[0];
       if (!file) {
@@ -1272,31 +1332,22 @@
       location.reload();
     }
 
-    // Init (แยกทางเข้า แต่ยังสลับไปดูหน้าลูกค้าแล้วกลับมาหน้าตัวเองได้)
+    // ---------- INIT (เช็ก URL ?role= -> เช็กบทบาทที่จำไว้ -> ถ้าไม่มีให้เปิด Modal เลือกครั้งแรก) ----------
     setCustomerMode("news");
     const params = new URLSearchParams(window.location.search);
     const roleParam = params.get("role");
-    const roleNav = document.querySelector("header nav");
+    const savedRole = localStorage.getItem(KEYS.savedRole);
 
-    if (roleParam === "merchant" || roleParam === "rider") {
-      // แสดงแถบสลับบทบาทไว้ แต่ซ่อนปุ่มของอีกฝ่ายออก
-      if (roleNav) {
-        roleNav.classList.remove("hidden");
-        const navButtons = roleNav.querySelectorAll("button, a");
-        navButtons.forEach((btn) => {
-          const text = btn.textContent.trim();
-          if (roleParam === "merchant" && text.includes("ไรเดอร์")) {
-            btn.classList.add("hidden");
-          }
-          if (roleParam === "rider" && text.includes("ร้านค้า")) {
-            btn.classList.add("hidden");
-          }
-        });
-      }
+    if (roleParam === "merchant" || roleParam === "rider" || roleParam === "customer") {
+      localStorage.setItem(KEYS.savedRole, roleParam);
+      applyNavVisibility(roleParam);
       switchRole(roleParam);
-      if (roleParam === "merchant") {
-        renderMerchantView();
-      }
+    } else if (savedRole === "merchant" || savedRole === "rider" || savedRole === "customer") {
+      applyNavVisibility(savedRole);
+      switchRole(savedRole);
+    } else {
+      const modal = document.getElementById("role-picker-modal");
+      if (modal) modal.classList.remove("hidden");
     }
 
     if ("serviceWorker" in navigator) {
