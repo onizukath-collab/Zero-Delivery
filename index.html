@@ -1332,19 +1332,15 @@
       location.reload();
     }
 
-    // ---------- INIT (เช็ก URL ?role= -> เช็กบทบาทที่จำไว้ -> ถ้าไม่มีให้เปิด Modal เลือกครั้งแรก) ----------
+    // ---------- INIT (เช็ก URL ?role= -> ถ้าไม่มีให้เปิด Modal เลือกบทบาททุกครั้งเมื่อเข้าแอป) ----------
     setCustomerMode("news");
     const params = new URLSearchParams(window.location.search);
     const roleParam = params.get("role");
-    const savedRole = localStorage.getItem(KEYS.savedRole);
 
     if (roleParam === "merchant" || roleParam === "rider" || roleParam === "customer") {
       localStorage.setItem(KEYS.savedRole, roleParam);
       applyNavVisibility(roleParam);
       switchRole(roleParam);
-    } else if (savedRole === "merchant" || savedRole === "rider" || savedRole === "customer") {
-      applyNavVisibility(savedRole);
-      switchRole(savedRole);
     } else {
       const modal = document.getElementById("role-picker-modal");
       if (modal) modal.classList.remove("hidden");
