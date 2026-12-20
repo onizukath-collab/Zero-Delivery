@@ -1272,18 +1272,29 @@
       location.reload();
     }
 
-    // Init (ล็อกโหมดเมื่อเข้าผ่าน Shortcut ?role=merchant หรือ ?role=rider)
+    // Init (แยกทางเข้า แต่ยังสลับไปดูหน้าลูกค้าแล้วกลับมาหน้าตัวเองได้)
     setCustomerMode("news");
     const params = new URLSearchParams(window.location.search);
     const roleParam = params.get("role");
     const roleNav = document.querySelector("header nav");
 
     if (roleParam === "merchant" || roleParam === "rider") {
-      // ซ่อนแถบสลับบทบาทด้านบน (ลูกค้า | ร้านค้า | ไรเดอร์)
-      if (roleNav) roleNav.classList.add("hidden");
+      // แสดงแถบสลับบทบาทไว้ แต่ซ่อนปุ่มของอีกฝ่ายออก
+      if (roleNav) {
+        roleNav.classList.remove("hidden");
+        const navButtons = roleNav.querySelectorAll("button, a");
+        navButtons.forEach((btn) => {
+          const text = btn.textContent.trim();
+          if (roleParam === "merchant" && text.includes("ไรเดอร์")) {
+            btn.classList.add("hidden");
+          }
+          if (roleParam === "rider" && text.includes("ร้านค้า")) {
+            btn.classList.add("hidden");
+          }
+        });
+      }
       switchRole(roleParam);
       if (roleParam === "merchant") {
-        // บังคับเปิดหน้าล็อกอินร้านค้า (Account + PIN) ถ้ายังไม่เคยล็อกอิน
         renderMerchantView();
       }
     }
