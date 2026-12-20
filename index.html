@@ -28,8 +28,19 @@
         </div>
       </div>
 
-      <!-- Role Switcher -->
-      <nav class="flex bg-blue-800/70 p-1 rounded-xl gap-1 text-xs sm:text-sm font-medium">
+      <!-- Persistent Home Menu + Role Switcher -->
+      <nav class="flex items-center bg-blue-800/70 p-1 rounded-xl gap-1 text-xs sm:text-sm font-medium relative">
+        <!-- ปุ่มหน้าหลัก (แสดงทุกหน้าของผู้ใช้) -->
+        <div class="relative">
+          <button id="btn-home-menu" onclick="toggleHomeMenu()" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 font-bold shadow-sm hover:bg-amber-300 transition flex items-center gap-1">
+            หน้าหลัก <span class="text-[10px]">▼</span>
+          </button>
+          <div id="home-dropdown" class="hidden absolute right-0 sm:left-0 mt-2 w-48 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50">
+            <button onclick="goHomeSub('home')" class="w-full text-left px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-blue-50 flex items-center gap-2">🏠 หน้าหลัก / รวมร้าน</button>
+            <button onclick="goHomeSub('news')" class="w-full text-left px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-blue-50 flex items-center gap-2 border-t border-slate-100">📰 หน้าข่าวสาร</button>
+            <button onclick="goHomeSub('ads')" class="w-full text-left px-4 py-2.5 text-xs sm:text-sm font-semibold hover:bg-amber-50 text-amber-800 flex items-center gap-2 border-t border-slate-100">📢 หน้าฝากร้าน / โฆษณา</button>
+          </div>
+        </div>
         <button id="tab-customer" onclick="switchRole('customer')" class="px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition">ลูกค้า</button>
         <button id="tab-merchant" onclick="switchRole('merchant')" class="px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition">ร้านค้า</button>
         <button id="tab-rider" onclick="switchRole('rider')" class="px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition">ไรเดอร์</button>
@@ -581,7 +592,7 @@
       riderDocs: "zd_rider_docs_v21",
       lastOrderId: "zd_last_order_id_v21",
       savedRole: "zd_saved_role_v1",
-      newsAds: "zd_news_ads_v1",
+      newsAds: "zd_news_ads_v2",
       adSettings: "zd_ad_settings_v1",
       adminSession: "zd_admin_session_v1"
     };
@@ -668,7 +679,7 @@
         // ไรเดอร์: สลับดูหน้าลูกค้าได้ และกลับมาหน้าไรเดอร์ได้ (ซ่อนปุ่มร้านค้า)
         tabMerchant.style.display = "none";
       } else if (savedRole === "customer") {
-        // ลูกค้า: แสดงเฉพาะลูกค้า (ซ่อนร้านค้าและไรเดอร์)
+        // ลูกค้า: แยกตัวออกจากร้านค้า/ไรเดอร์ (ซ่อนปุ่มร้านค้าและไรเดอร์ ใช้ปุ่มหน้าหลัก + ลูกค้า)
         tabMerchant.style.display = "none";
         tabRider.style.display = "none";
       }
@@ -1471,6 +1482,50 @@
     // ---------- NEWS, ADS & ADMIN ----------
     const DEFAULT_NEWS = [
       {
+        id: "ad_demo_1",
+        type: "ad_hero",
+        tag: "โฆษณาเด่น • ร้านแนะนำ",
+        title: "ข้าวผัดปูตู้แดง (s001) — ผัดร้อนๆ เนื้อปูแน่นๆ!",
+        body: "โปรพิเศษสั่งผ่าน Zero Delivery แถมน้ำซุปฟรีทุกกล่อง ส่งตรงบางปลาสร้อย–เฉลิมไทย ไม่มีบวกเพิ่ม 0% GP",
+        link: "s001",
+        expire: "",
+        image: "",
+        active: true
+      },
+      {
+        id: "ad_demo_2",
+        type: "ad_card",
+        tag: "โฆษณา • ฝากร้าน",
+        title: "ก๋วยเตี๋ยวเรือลุงหนวด (s002)",
+        body: "น้ำตกสูตรเด็ด เข้มข้นไม่ต้องปรุง พิเศษหมูตุ๋นนุ่มละลายในปาก เปิดทุกวัน 09.00–17.00 น. สั่งเลย!",
+        link: "s002",
+        expire: "",
+        image: "",
+        active: true
+      },
+      {
+        id: "ad_demo_3",
+        type: "ad_card",
+        tag: "โฆษณา • เครื่องดื่ม",
+        title: "กาแฟโบราณซอย 2 (s003) — ซื้อ 2 แก้วฟรีไข่มุก",
+        body: "กาแฟเข้ม ชาไทยหอมมัน ชงแก้วต่อแก้ว เหมาะกับอากาศร้อนๆ กดสั่งได้ทันที ค่าส่งเหมาโซนเบาๆ",
+        link: "s003",
+        expire: "",
+        image: "",
+        active: true
+      },
+      {
+        id: "ad_demo_4",
+        type: "ad_card",
+        tag: "โฆษณา • ร้านบริการชุมชน",
+        title: "ร้านซักอบรีดด่วน บางปลาสร้อย — ซักแห้ง/ผ้านวม",
+        body: "รับ-ส่งผ้าถึงหน้าบ้าน เสร็จไวใน 24 ชม. สนใจเรียกใช้บริการโทรหรือกดสอบถามได้เลย",
+        link: "tel:0805657899",
+        expire: "",
+        image: "",
+        active: true
+      },
+      {
         id: "n1",
         type: "news",
         tag: "ประกาศชุมชน",
@@ -1529,10 +1584,46 @@
       const trimmed = link.trim();
       if (/^s\d{3}$/i.test(trimmed)) {
         openShop(trimmed.toLowerCase());
+      } else if (trimmed.startsWith("tel:")) {
+        window.location.href = trimmed;
       } else {
         window.open(trimmed.startsWith("http") ? trimmed : "https://" + trimmed, "_blank");
       }
     }
+
+    // ---------- HOME DROPDOWN MENU (SHOWS ON ALL VIEWS) ----------
+    function toggleHomeMenu() {
+      const dd = document.getElementById("home-dropdown");
+      if (dd) dd.classList.toggle("hidden");
+    }
+
+    function goHomeSub(target) {
+      const dd = document.getElementById("home-dropdown");
+      if (dd) dd.classList.add("hidden");
+      switchRole("customer");
+      if (target === "home") {
+        filterCategory("ทั้งหมด");
+      } else if (target === "news") {
+        setCustomerMode("news");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (target === "ads") {
+        setCustomerMode("news");
+        setTimeout(() => {
+          const el = document.getElementById("ad-cta-container");
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 80);
+      }
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener("click", (e) => {
+      const btn = document.getElementById("btn-home-menu");
+      const dd = document.getElementById("home-dropdown");
+      if (!dd || !btn) return;
+      if (!btn.contains(e.target) && !dd.contains(e.target)) {
+        dd.classList.add("hidden");
+      }
+    });
 
     function renderNewsAndAds() {
       const s = getAdSettings();
