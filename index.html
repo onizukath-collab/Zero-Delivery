@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero Delivery - ร้านได้เต็ม คนส่งได้ชัวร์</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans Thai', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 bg-blue-700 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchRole('customer'); setCustomerMode('news');">
+        <div class="w-10 h-10 rounded-xl bg-white text-blue-700 font-extrabold flex items-center justify-center text-lg shadow">ZD</div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">Zero Delivery</h1>
+          <p class="text-xs text-blue-100">ร้านได้เต็ม คนส่งได้ชัวร์</p>
+        </div>
+      </div>
+
+      <!-- Role Switcher -->
+      <nav class="flex bg-blue-800/70 p-1 rounded-xl gap-1 text-xs sm:text-sm font-medium">
+        <button id="tab-customer" onclick="switchRole('customer')" class="px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition">ลูกค้า</button>
+        <button id="tab-merchant" onclick="switchRole('merchant')" class="px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition">ร้านค้า</button>
+        <button id="tab-rider" onclick="switchRole('rider')" class="px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition">ไรเดอร์</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-4 py-5 flex-1">
+
+    <!-- ===================== 1. CUSTOMER VIEW ===================== -->
+    <section id="view-customer" class="space-y-4">
+      <!-- Customer Active Order Tracker (Always visible on top across all customer modes, NO rider face photo) -->
+      <div id="customer-order-tracker" class="hidden bg-white rounded-2xl p-4 sm:p-5 border-2 border-blue-300 shadow-sm space-y-2.5"></div>
+      <!-- Category Pills (Single Row Horizontal Scroll) -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap pb-1">
+        <button onclick="setCustomerMode('news')" id="cat-news" class="shrink-0 px-4 py-2 rounded-full text-sm font-semibold bg-blue-600 text-white shadow-sm">ข่าวสารชุมชน</button>
+        <button onclick="filterCategory('ทั้งหมด')" id="cat-ทั้งหมด" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">รวมร้านทั้งหมด (52)</button>
+        <button onclick="filterCategory('ตามสั่ง')" id="cat-ตามสั่ง" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">อาหารตามสั่ง</button>
+        <button onclick="filterCategory('ก๋วยเตี๋ยว')" id="cat-ก๋วยเตี๋ยว" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">ก๋วยเตี๋ยว</button>
+        <button onclick="filterCategory('เครื่องดื่ม')" id="cat-เครื่องดื่ม" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">กาแฟ & เครื่องดื่ม</button>
+        <button onclick="filterCategory('ของหวาน')" id="cat-ของหวาน" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">ของหวาน/เบเกอรี</button>
+        <button onclick="filterCategory('ของชำ')" id="cat-ของชำ" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">ของใช้/ของชำ</button>
+      </div>
+
+      <!-- Search Box (Outside Cart) -->
+      <div id="customer-search-wrap" class="flex gap-2">
+        <input id="shop-search" type="text" placeholder="ค้นหาชื่อร้าน หรือเมนูอาหาร (เช่น ข้าวผัดปู, s001)..." oninput="onSearchShop(this.value)"
+          class="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <button onclick="document.getElementById('shop-search').value=''; onSearchShop('');" class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-300">ล้าง</button>
+      </div>
+
+      <!-- MODE A: NEWS LANDING (No Cart, No Shops) -->
+      <div id="customer-mode-news" class="space-y-4">
+        <div class="bg-gradient-to-r from-blue-700 to-indigo-700 text-white rounded-2xl p-6 shadow-lg">
+          <span class="inline-block bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1 rounded-full mb-2">บางปลาสร้อย – เฉลิมไทย (52 ร้านชุมชน)</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold mb-1">Zero Delivery - ร้านได้เต็ม คนส่งได้ชัวร์</h2>
+          <p class="text-blue-100 text-sm sm:text-base max-w-2xl">แพลตฟอร์มส่งของชุมชน 0% GP ไม่หักเปอร์เซ็นต์ร้านค้า ค่าส่งเหมา 5 โซน เงินค่าอาหารโอนตรงเข้าร้าน ยืนยันตัวตนไรเดอร์ครบทุกงาน</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button onclick="filterCategory('ทั้งหมด')" class="bg-white text-blue-700 font-bold px-5 py-2.5 rounded-xl text-sm shadow hover:bg-blue-50">เลือกดูร้านค้าทั้ง 52 ร้าน →</button>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">ประกาศชุมชน</span>
+            <h3 class="font-bold text-lg mt-2">กติกาโอนตรง & ความปลอดภัย</h3>
+            <p class="text-sm text-slate-600 mt-1">ยอดชำระจะรวมค่าอาหาร + ค่าส่ง (+10 บ. ฝนตก/ทิปถ้าเลือก) เป็นยอดเดียว พร้อมตัวเลือกสุ่มเศษสตางค์เพื่อกันยอดชน ไรเดอร์จะเห็นเฉพาะ <strong>ค่าไรเดอร์</strong> เท่านั้น ไม่มีการจับเงินสดค่าอาหาร</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <span class="text-xs font-bold text-blue-700 bg-blue-100 px-2.5 py-1 rounded-full">ข่าวสารร้านค้า</span>
+            <h3 class="font-bold text-lg mt-2">เปิดรับทั้งพี่วิน & ไรเดอร์อิสระ</h3>
+            <p class="text-sm text-slate-600 mt-1">ระบบคัดกรองตัวตนก่อนกดรับงานทุกครั้ง และบันทึกเวลาประทับตรา (Timestamp) แยกขั้นตอน "รับงาน" กับ "ถึงร้าน/รับของ" พร้อมถ่ายรูปบิล/ถุงชัดเจน</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- MODE B: SHOP LIST (No Cart, Large Logos) -->
+      <div id="customer-mode-list" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <button onclick="setCustomerMode('news')" class="text-sm font-semibold text-blue-700 hover:underline">← กลับหน้าข่าวสาร</button>
+          <span id="shop-list-count" class="text-xs font-medium text-slate-500"></span>
+        </div>
+        <div id="shop-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- MODE C: INDIVIDUAL SHOP (Enlarged Banner/Logo/Menu + Isolated Cart) -->
+      <div id="customer-mode-shop" class="hidden space-y-4">
+        <button onclick="setCustomerMode('list')" class="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100">← กลับไปหน้ารวมร้าน / ข่าวสาร</button>
+
+        <div id="shop-detail-header" class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"></div>
+
+        <div class="grid lg:grid-cols-3 gap-5 items-start">
+          <!-- Menu List -->
+          <div class="lg:col-span-2 space-y-3">
+            <h3 class="font-bold text-lg text-slate-800">เมนูอาหาร & สินค้า</h3>
+            <div id="shop-menu-list" class="space-y-3"></div>
+          </div>
+
+          <!-- Cart (Only Shown Inside Individual Shop) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3 lg:sticky lg:top-20">
+            <div class="flex items-center justify-between border-b pb-2">
+              <h3 class="font-bold text-base">ตะกร้าสินค้า</h3>
+              <button onclick="clearCart()" class="text-xs text-rose-600 hover:underline">ล้างตะกร้า</button>
+            </div>
+            <div id="cart-items" class="space-y-2 text-sm text-slate-600">ยังไม่มีสินค้าในตะกร้า</div>
+
+            <div class="border-t pt-3 space-y-2 text-sm">
+              <label class="block text-xs font-semibold text-slate-600">โซนจัดส่ง (เหมาโซนบางปลาสร้อย–เฉลิมไทย)</label>
+              <select id="cart-zone" onchange="renderCart()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm">
+                <option value="20">โซน 1: ใกล้ร้าน (ไม่เกิน 1 กม.) — 20 บ.</option>
+                <option value="30" selected>โซน 2: บางปลาสร้อยชั้นใน (1-2.5 กม.) — 30 บ.</option>
+                <option value="40">โซน 3: รอบเฉลิมไทย / ตลาดเก่า — 40 บ.</option>
+                <option value="50">โซน 4: รอยต่อบางทราย / หนองไม้แดง — 50 บ.</option>
+                <option value="60">โซน 5: พิเศษนอกโซนหลัก — 60 บ.</option>
+              </select>
+
+              <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+                <input id="cart-rain-tip" type="checkbox" onchange="renderCart()" class="rounded text-blue-600">
+                ช่วยค่าน้ำมัน / ฝนตก (+10 บ. ให้ไรเดอร์เต็มๆ)
+              </label>
+              <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input id="cart-satang" type="checkbox" onchange="renderCart()" checked class="rounded text-blue-600">
+                สุ่มเศษสตางค์กันยอดชน (ตรวจสอบง่าย)
+              </label>
+
+              <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 mt-2">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-semibold text-blue-800">ยอดโอนรวมเดียว (สินค้า+ค่าส่ง)</span>
+                  <span id="cart-total-display" class="text-xl font-extrabold text-blue-700">0.00 บ.</span>
+                </div>
+                <p id="cart-breakdown" class="text-[11px] text-blue-600 mt-0.5">รวมค่าส่งแล้ว โอนครั้งเดียวจบบิล</p>
+              </div>
+
+              <div class="space-y-2 pt-1">
+                <input id="cust-name" type="text" placeholder="ชื่อผู้รับ / บ้านเลขที่" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <input id="cust-phone" type="tel" placeholder="เบอร์โทรลูกค้า" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <input id="cust-address" type="text" placeholder="รายละเอียดจุดส่ง / ซอย / จุดสังเกต" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              </div>
+
+              <button onclick="placeOrder()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow transition">ยืนยันสั่งซื้อ & แสดง QR ยอดรวม</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 2. MERCHANT VIEW ===================== -->
+    <section id="view-merchant" class="hidden space-y-4">
+      <!-- Login Form (Account + PIN, NO dropdown) -->
+      <div id="merchant-login-card" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="text-center">
+          <h2 class="text-xl font-bold text-slate-800">เข้าสู่ระบบร้านค้า</h2>
+          <p class="text-xs text-slate-500 mt-1">กรอก Account รหัสร้าน (เช่น s001) และรหัส PIN (1234) • จำสถานะไว้ไม่ต้องล็อกอินใหม่</p>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Account / รหัสร้าน</label>
+            <input id="login-shop-id" type="text" placeholder="เช่น s001 หรือ s001 - ข้าวผัดปูตู้แดง" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน PIN</label>
+            <input id="login-shop-pin" type="password" placeholder="PIN เริ่มต้น: 1234" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+          </div>
+          <button onclick="merchantLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl">เข้าสู่ระบบ</button>
+        </div>
+      </div>
+
+      <!-- Merchant Dashboard -->
+      <div id="merchant-dashboard" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="merch-shop-title" class="text-xl font-bold text-slate-800"></h2>
+            <div class="flex flex-wrap items-center gap-3 mt-1">
+              <p class="text-xs text-emerald-600 font-medium">● ล็อกอินค้างไว้ในเครื่องนี้แล้ว</p>
+              <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                <input id="sound-toggle" type="checkbox" checked class="rounded text-blue-600">
+                🔊 เปิดเสียงพูดแจ้งเตือน
+              </label>
+              <button onclick="speakThai('ทดสอบระบบเสียงพูดแจ้งเตือน ซีโร่ เดลิเวอรี่ พร้อมใช้งานค่ะ')" class="text-[11px] bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-lg font-semibold hover:bg-indigo-100">ทดสอบเสียงพูด</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setMerchantTab('active')" id="merch-tab-active" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white">ออเดอร์กำลังดำเนินการ</button>
+            <button onclick="setMerchantTab('history')" id="merch-tab-history" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">ประวัติรายวัน</button>
+            <button onclick="setMerchantTab('media')" id="merch-tab-media" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">รูปโลโก้/แบนเนอร์/เมนู</button>
+            <button onclick="merchantLogout()" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">ออกจากระบบ / เปลี่ยนร้าน</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Active Orders -->
+        <div id="merch-panel-active" class="space-y-3"></div>
+
+        <!-- Tab 2: Daily History (Grouped by Date, Expandable ORD-xxxxx • S001) -->
+        <div id="merch-panel-history" class="hidden space-y-3"></div>
+
+        <!-- Tab 3: Media Upload (Banner, Logo, Menu) -->
+        <div id="merch-panel-media" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+          <h3 class="font-bold text-lg">จัดการรูปภาพร้านค้า (บันทึกถาวรในเครื่อง)</h3>
+          <!-- Banner -->
+          <div class="space-y-2 border-b pb-4">
+            <label class="block text-sm font-semibold">รูปแบนเนอร์ร้าน (แนะนำแนวนอน 1200×400 px)</label>
+            <div id="merch-banner-preview" class="w-full h-36 sm:h-44 rounded-xl bg-slate-100 flex items-center justify-center text-xs text-slate-400 overflow-hidden">ยังไม่มีแบนเนอร์</div>
+            <div class="flex flex-wrap gap-2">
+              <input type="file" accept="image/*" onchange="uploadShopMedia('banner', this)" class="text-xs">
+              <button onclick="removeShopMedia('banner')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-medium">ลบรูปแบนเนอร์</button>
+            </div>
+          </div>
+          <!-- Logo -->
+          <div class="space-y-2 border-b pb-4">
+            <label class="block text-sm font-semibold">รูปโลโก้ร้าน (แสดงใหญ่ในหน้ารวมร้านและหน้าร้านค้า)</label>
+            <div class="flex items-center gap-4">
+              <div id="merch-logo-preview" class="w-24 h-24 rounded-2xl bg-slate-100 flex items-center justify-center text-xs text-slate-400 overflow-hidden border">ไม่มีโลโก้</div>
+              <div class="space-y-2">
+                <input type="file" accept="image/*" onchange="uploadShopMedia('logo', this)" class="text-xs block">
+                <button onclick="removeShopMedia('logo')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-medium">ลบโลโก้</button>
+              </div>
+            </div>
+          </div>
+          <!-- Menu Images -->
+          <div class="space-y-2">
+            <label class="block text-sm font-semibold">รูปเมนูอาหาร</label>
+            <div id="merch-menu-media-list" class="grid sm:grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 3. RIDER VIEW ===================== -->
+    <section id="view-rider" class="hidden space-y-4">
+      <!-- Status Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">ศูนย์งานไรเดอร์ (วิน / อิสระ)</h2>
+          <p id="rider-status-badge" class="text-xs mt-0.5 font-semibold text-amber-700">ยังไม่ได้ลงทะเบียนไรเดอร์</p>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <button onclick="adminDemoApprove('approved')" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">จำลองแอดมิน: อนุมัติ</button>
+          <button onclick="adminDemoApprove('pending')" class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-semibold">จำลอง: รออนุมัติ</button>
+          <button onclick="adminDemoApprove('suspended')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">จำลอง: ระงับ</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Registration & Filter Bar -->
+      <div class="space-y-2">
+        <details id="rider-reg-details" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <summary class="px-4 py-3 font-semibold text-sm cursor-pointer select-none flex items-center justify-between bg-slate-50 hover:bg-slate-100">
+            <span>📝 แถบลงทะเบียน / แก้ไขข้อมูลยืนยันตัวตนไรเดอร์</span>
+            <span class="text-xs text-slate-500">กดเพื่อเปิด/ปิด</span>
+          </summary>
+          <div class="p-4 space-y-3 text-sm">
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภทไรเดอร์</label>
+                <select id="rider-type" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  <option value="win">วินมอเตอร์ไซค์ (ระบุเลขเสื้อวิน)</option>
+                  <option value="freelance">ไรเดอร์อิสระ (ระบุทะเบียนรถ)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล / ชื่อเล่น</label>
+                <input id="rider-name" type="text" placeholder="เช่น สมชาย สายไว" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทรศัพท์</label>
+                <input id="rider-phone" type="tel" placeholder="เช่น 081-234-5678" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">เลขเสื้อวิน / ทะเบียนรถ</label>
+                <input id="rider-plate" type="text" placeholder="เช่น วินบางปลาสร้อย #14 / 1กข 1234" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-xl border">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">แนบรูปบัตรประชาชน/ใบขับขี่ (เก็บฝั่งแอดมิน ไม่โชว์หน้าเว็บ)</label>
+                <input type="file" accept="image/*" onchange="saveRiderDoc('idCard', this)" class="w-full">
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">แนบรูปรถจริง (เก็บฝั่งแอดมิน)</label>
+                <input type="file" accept="image/*" onchange="saveRiderDoc('vehicle', this)" class="w-full">
+              </div>
+            </div>
+            <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+              <input id="rider-policy-agree" type="checkbox" class="mt-0.5 rounded text-blue-600">
+              <span>ยอมรับกติกา Zero Delivery: ไรเดอร์ไม่จับเงินสดค่าอาหาร, <strong>ต้องถ่ายรูปบิล/ถุงก่อนออกจากร้าน</strong>, หากช้า/แวะนอกเส้นทาง/ของหาย ไรเดอร์แจ้งเหตุผลและรับผิดชอบเอง; หากร้านทำผิด/ช้าเกินจนลูกค้าไม่รับ ร้านคืนเงินลูกค้าและจ่ายค่าไรเดอร์ตามบิล</span>
+            </label>
+            <button onclick="saveRiderProfile()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl">บันทึกข้อมูลยืนยันตัวตนไรเดอร์</button>
+          </div>
+        </details>
+
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <summary class="px-4 py-3 font-semibold text-sm cursor-pointer select-none flex items-center justify-between bg-slate-50 hover:bg-slate-100">
+            <span>🔎 ตัวกรองคิวงานไรเดอร์</span>
+            <span class="text-xs text-slate-500">กดเพื่อเปิด/ปิด</span>
+          </summary>
+          <div class="p-4 flex flex-wrap gap-2">
+            <button onclick="setRiderFilter('active')" id="rf-active" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white">งานที่เปิดรับ / กำลังส่ง</button>
+            <button onclick="setRiderFilter('history')" id="rf-history" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">ประวัติงานที่ปิดแล้ว (ไม่มีปุ่ม)</button>
+          </div>
+        </details>
+
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <summary class="px-4 py-3 font-semibold text-sm cursor-pointer select-none flex items-center justify-between bg-slate-50 hover:bg-slate-100">
+            <span>🗄️ โครงสร้าง Firestore (สำหรับขยายจาก localStorage ขึ้นหลายเครื่อง)</span>
+            <span class="text-xs text-slate-500">กดเพื่อเปิด/ปิด</span>
+          </summary>
+          <pre class="p-4 text-[11px] bg-slate-900 text-emerald-300 overflow-x-auto leading-relaxed">// Collection: riders/{riderId}
+{
+  name: "สมชาย สายไว",
+  phone: "0812345678",
+  type: "win", // "win" | "freelance"
+  winOrPlate: "วินบางปลาสร้อย #14",
+  approvalStatus: "approved", // "pending" | "approved" | "suspended"
+  docs: { idCardUrl: "...", vehicleUrl: "..." },
+  updatedAt: "2026-12-20T21:20:00+07:00"
+}
+
+// Collection: orders/{orderId}
+{
+  shopId: "s001",
+  shopName: "ข้าวผัดปูตู้แดง",
+  status: "rider_accepted", // verified_calling_rider | rider_accepted | rider_picked_up | delivered | failed_delivery | cancelled
+  hasOwnRider: false, // ติ๊กถ้าร้านมีไรเดอร์พร้อมนำส่งอยู่แล้ว
+  merchantConfirmedRiderPickup: false, // ร้านกดยืนยันว่าไรเดอร์รับของ/ออเดอร์ไปแล้ว (แยกจากปุ่มไรเดอร์)
+  riderFee: 30, // แสดงเฉพาะค่าไรเดอร์
+  tipFee: 10,
+  totalAmount: 185, // ซ่อนจากไรเดอร์ แสดงเฉพาะร้าน & ลูกค้า
+  rider: { id: "rider_01", name: "...", phone: "...", type: "win", winOrPlate: "..." },
+  pickupPhotoUrl: "", // บังคับถ่ายรูปก่อนยืนยันรับของ
+  timestamps: { verifiedAt: null, readyAt: null, riderAcceptedAt: null, merchantRiderConfirmAt: null, pickedUpAt: null, deliveredAt: null, closedAt: null },
+  dispute: { reason: "", faultParty: "" } // "rider" | "merchant" | "customer"
+}</pre>
+        </details>
+      </div>
+
+      <!-- Rider Job Queue -->
+      <div id="rider-jobs-container" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- QR Modal -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-3 shadow-2xl">
+      <h3 class="font-bold text-lg text-slate-800">โอนตรงเข้าร้าน (QR พร้อมเพย์)</h3>
+      <p id="qr-order-id" class="text-xs font-mono text-slate-500"></p>
+      <div class="w-44 h-44 mx-auto bg-slate-100 border-2 border-dashed border-blue-400 rounded-2xl flex flex-col items-center justify-center text-blue-700 font-bold">
+        <span class="text-xs text-slate-500 mb-1">QR PromptPay (จำลอง)</span>
+        <span id="qr-amount-text" class="text-2xl font-extrabold"></span>
+      </div>
+      <p class="text-xs text-slate-600">ยอดนี้รวมค่าสินค้า + ค่าส่งแล้ว (0% GP ร้านได้เต็ม คนส่งได้ชัวร์) กรุณารอร้านค้ายืนยันยอดเงินเข้า</p>
+      <button onclick="closeQrModal()" class="w-full bg-blue-600 text-white font-bold py-2.5 rounded-xl">ไปหน้าติดตามสถานะ</button>
+    </div>
+  </div>
+
+  <!-- Dispute / Failed Delivery Modal -->
+  <div id="dispute-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="font-bold text-base text-rose-700">แจ้งปัญหา / ปิดงานไม่สำเร็จ</h3>
+      <input type="hidden" id="dispute-order-id">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">ฝ่ายที่ต้องรับผิดชอบ</label>
+        <select id="dispute-fault" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <option value="rider">ฝั่งไรเดอร์ (ช้า/แวะนอกเส้นทาง/ของหาย)</option>
+          <option value="merchant">ฝั่งร้านค้า (ทำผิดเมนู/รอนานเกินจนลูกค้าไม่รับ)</option>
+          <option value="customer">ฝั่งลูกค้า (ติดต่อไม่ได้/ไม่รับสินค้า)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">เหตุผลจำเป็น / รายละเอียดหน้างาน</label>
+        <textarea id="dispute-reason" rows="3" placeholder="ระบุเหตุผลชัดเจน..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="closeDisputeModal()" class="flex-1 bg-slate-200 text-slate-700 font-semibold py-2 rounded-xl text-sm">ยกเลิก</button>
+        <button onclick="submitDispute()" class="flex-1 bg-rose-600 text-white font-bold py-2 rounded-xl text-sm">ยืนยันปิดงาน</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-8 space-y-2">
+    <div>Zero Delivery - ร้านได้เต็ม คนส่งได้ชัวร์ • บางปลาสร้อย–เฉลิมไทย ชลบุรี (MVP localStorage Sync)</div>
+    <button onclick="clearAppTestData()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100">
+      ล้างข้อมูลเทสต์แอปนี้ (คงเว็บอื่นไว้)
+    </button>
+  </footer>
+
+  <script>
+    // ---------- SEED 52 SHOPS ----------
+    const CATEGORIES = ["ตามสั่ง", "ก๋วยเตี๋ยว", "เครื่องดื่ม", "ของหวาน", "ของชำ"];
+    const PRESET_NAMES = [
+      "ข้าวผัดปูตู้แดง", "ก๋วยเตี๋ยวเรือลุงหนวด", "กาแฟโบราณซอย 2", "ปาท่องโก๋เจ้าเก่าเฉลิมไทย", "ร้านชำเจ๊หมวย",
+      "ข้าวมันไก่บางปลาสร้อย", "บะหมี่เกี๊ยวหมูแดงเฮียตี๋", "ชานมไข่มุกมุมตึก", "บัวลอยไข่หวานหน้าวัด", "ผักสดตลาดเก่า"
+    ];
+    const SHOPS = Array.from({ length: 52 }, (_, i) => {
+      const num = String(i + 1).padStart(3, "0");
+      const id = "s" + num;
+      const cat = CATEGORIES[i % CATEGORIES.length];
+      const name = PRESET_NAMES[i] || `ร้านชุมชนบางปลาสร้อย #${i + 1}`;
+      const menus = [
+        { id: `${id}-m1`, name: cat === "เครื่องดื่ม" ? "อเมริกาโน่เย็น" : (cat === "ของหวาน" ? "ขนมหวานรวมมิตร" : "เมนูเด็ดประจำร้าน จานใหญ่"), price: 50 + (i % 4) * 10 },
+        { id: `${id}-m2`, name: cat === "เครื่องดื่ม" ? "ชาไทยเข้มข้น" : (cat === "ของชำ" ? "ชุดของใช้ประจำวัน" : "เมนูพิเศษเพิ่มเครื่อง"), price: 65 + (i % 3) * 10 }
+      ];
+      return { id, name, category: cat, pin: "1234", soi: `ซอยบางปลาสร้อย ${(i % 12) + 1}`, phone: `081-000-${String(1000 + i)}`, menus };
+    });
+
+    // ---------- STATE & STORAGE KEYS ----------
+    const KEYS = {
+      orders: "zd_orders_v21",
+      media: "zd_media_v21",
+      merchantSession: "zd_merchant_session_v21",
+      riderProfile: "zd_rider_profile_v21",
+      riderDocs: "zd_rider_docs_v21",
+      lastOrderId: "zd_last_order_id_v21"
+    };
+
+    let currentRole = "customer";
+    let currentCustomerMode = "news";
+    let activeCategory = "ทั้งหมด";
+    let searchQuery = "";
+    let selectedShopId = null;
+    let cart = [];
+    let merchantTab = "active";
+    let riderFilter = "active";
+    let expandedHistoryOrders = {};
+
+    const readJSON = (k, fallback) => {
+      try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+    };
+    const writeJSON = (k, val) => {
+      try { localStorage.setItem(k, JSON.stringify(val)); } catch (e) { alert("พื้นที่จัดเก็บ localStorage เต็ม กรุณาลดขนาดรูปภาพ"); }
+    };
+
+    const getOrders = () => readJSON(KEYS.orders, []);
+    const saveOrders = (list) => writeJSON(KEYS.orders, list);
+    const getMedia = () => readJSON(KEYS.media, {});
+    const saveMedia = (m) => writeJSON(KEYS.media, m);
+    const getRider = () => readJSON(KEYS.riderProfile, null);
+    const nowTime = () => new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+    const todayDate = () => new Date().toISOString().slice(0, 10);
+
+    // ---------- 1. THAI SPEECH SYNTHESIS (TTS) ----------
+    function speakThai(text) {
+      const toggle = document.getElementById("sound-toggle");
+      if (toggle && !toggle.checked) return;
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "th-TH";
+        utter.rate = 1.0;
+        const voices = window.speechSynthesis.getVoices();
+        const thVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes("th"));
+        if (thVoice) utter.voice = thVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        console.warn("SpeechSynthesis error:", e);
+      }
+    }
+
+    // Status labels & closed check
+    const STATUS_LABEL = {
+      pending_payment: "รอร้านยืนยันยอดเงินเข้า",
+      verified_calling_rider: "ยืนยันยอดแล้ว / กำลังเรียกไรเดอร์",
+      rider_accepted: "ไรเดอร์รับงานแล้ว (กำลังไปที่ร้าน)",
+      rider_picked_up: "ไรเดอร์ถึงร้าน / รับของแล้ว",
+      delivered: "ส่งถึงมือลูกค้าสำเร็จ",
+      failed_delivery: "ปิดงานไม่สำเร็จ (มีปัญหา)",
+      cancelled: "ยกเลิกออเดอร์"
+    };
+    const isClosed = (status) => ["delivered", "failed_delivery", "cancelled"].includes(status);
+
+    // Cross-tab sync
+    window.addEventListener("storage", () => {
+      renderCustomerOrderTracker();
+      if (currentRole === "merchant") renderMerchantView();
+      if (currentRole === "rider") renderRiderView();
+    });
+
+    // ---------- ROLE NAVIGATION ----------
+    function switchRole(role) {
+      currentRole = role;
+      ["customer", "merchant", "rider"].forEach(r => {
+        document.getElementById(`view-${r}`).classList.toggle("hidden", r !== role);
+        const btn = document.getElementById(`tab-${r}`);
+        if (r === role) {
+          btn.className = "px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition";
+        }
+      });
+      if (role === "customer") renderCustomerOrderTracker();
+      if (role === "merchant") renderMerchantView();
+      if (role === "rider") renderRiderView();
+    }
+
+    // ---------- CUSTOMER UI ----------
+    function setCustomerMode(mode) {
+      currentCustomerMode = mode;
+      document.getElementById("customer-mode-news").classList.toggle("hidden", mode !== "news");
+      document.getElementById("customer-mode-list").classList.toggle("hidden", mode !== "list");
+      document.getElementById("customer-mode-shop").classList.toggle("hidden", mode !== "shop");
+      document.getElementById("customer-search-wrap").classList.toggle("hidden", mode === "shop");
+      renderCustomerOrderTracker();
+      if (mode === "list") renderShopGrid();
+      updateCategoryButtons();
+    }
+
+    function updateCategoryButtons() {
+      const newsBtn = document.getElementById("cat-news");
+      newsBtn.className = currentCustomerMode === "news"
+        ? "shrink-0 px-4 py-2 rounded-full text-sm font-semibold bg-blue-600 text-white shadow-sm"
+        : "shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50";
+      ["ทั้งหมด", ...CATEGORIES].forEach(c => {
+        const el = document.getElementById(`cat-${c}`);
+        if (!el) return;
+        el.className = (currentCustomerMode === "list" && activeCategory === c)
+          ? "shrink-0 px-4 py-2 rounded-full text-sm font-semibold bg-blue-600 text-white shadow-sm"
+          : "shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50";
+      });
+    }
+
+    function filterCategory(cat) {
+      activeCategory = cat;
+      setCustomerMode("list");
+    }
+
+    function onSearchShop(q) {
+      searchQuery = q.trim().toLowerCase();
+      if (searchQuery.length > 0 && currentCustomerMode === "news") {
+        setCustomerMode("list");
+      } else if (currentCustomerMode === "list") {
+        renderShopGrid();
+      }
+    }
+
+    function renderShopGrid() {
+      const media = getMedia();
+      const filtered = SHOPS.filter(s => {
+        const matchCat = activeCategory === "ทั้งหมด" || s.category === activeCategory;
+        const matchQ = !searchQuery || s.name.toLowerCase().includes(searchQuery) || s.id.includes(searchQuery) || s.menus.some(m => m.name.toLowerCase().includes(searchQuery));
+        return matchCat && matchQ;
+      });
+      document.getElementById("shop-list-count").textContent = `พบ ${filtered.length} ร้านค้า`;
+      const grid = document.getElementById("shop-grid");
+      grid.innerHTML = filtered.map(s => {
+        const logo = media[s.id]?.logo;
+        return `
+          <div onclick="openShop('${s.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-400 transition p-4 flex items-center gap-4 cursor-pointer">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-100 to-indigo-100 border border-slate-200 shadow-sm flex items-center justify-center">
+              ${logo ? `<img src="${logo}" class="w-full h-full object-cover" alt="${s.name}">` : `<span class="text-blue-700 font-extrabold text-xl">${s.id.toUpperCase()}</span>`}
+            </div>
+            <div class="min-w-0 flex-1">
+              <span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">${s.category}</span>
+              <h3 class="font-bold text-base text-slate-800 truncate mt-1">${s.name}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">${s.soi}</p>
+              <span class="inline-block mt-2 text-xs font-semibold text-emerald-700">0% GP • เปิดเมนู →</span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function openShop(shopId) {
+      selectedShopId = shopId;
+      cart = [];
+      const shop = SHOPS.find(s => s.id === shopId);
+      const media = getMedia()[shopId] || {};
+
+      const header = document.getElementById("shop-detail-header");
+      header.innerHTML = `
+        <div class="relative w-full h-40 sm:h-52 md:h-60 bg-gradient-to-r from-blue-700 to-indigo-700 overflow-hidden">
+          ${media.banner ? `<img src="${media.banner}" class="w-full h-full object-cover" alt="banner"><div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>` : ""}
+        </div>
+        <div class="p-4 sm:p-5 flex items-end gap-4 -mt-12 sm:-mt-16 relative z-10">
+          <div class="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 shrink-0 rounded-2xl border-4 border-white shadow-md overflow-hidden bg-white flex items-center justify-center">
+            ${media.logo ? `<img src="${media.logo}" class="w-full h-full object-cover" alt="${shop.name}">` : `<span class="text-blue-700 font-extrabold text-2xl">${shop.id.toUpperCase()}</span>`}
+          </div>
+          <div class="pb-1">
+            <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">${shop.id.toUpperCase()} • ${shop.category}</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">${shop.name}</h2>
+            <p class="text-xs sm:text-sm text-slate-600">${shop.soi} • โทร ${shop.phone}</p>
+          </div>
+        </div>
+      `;
+
+      const menuList = document.getElementById("shop-menu-list");
+      menuList.innerHTML = shop.menus.map(m => {
+        const mImg = media.menus?.[m.id];
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex items-center gap-4">
+            <div class="w-28 h-28 sm:w-36 sm:h-36 shrink-0 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-xs">
+              ${mImg ? `<img src="${mImg}" class="w-full h-full object-cover" alt="${m.name}">` : "ไม่มีรูปเมนู"}
+            </div>
+            <div class="flex-1 min-w-0">
+              <h4 class="font-bold text-base text-slate-800">${m.name}</h4>
+              <p class="text-lg font-extrabold text-blue-700 mt-1">${m.price} บ.</p>
+              <button onclick="addToCart('${m.id}')" class="mt-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl">+ เพิ่มลงตะกร้า</button>
+            </div>
+          </div>`;
+      }).join("");
+
+      renderCart();
+      setCustomerMode("shop");
+    }
+
+    function addToCart(menuId) {
+      const shop = SHOPS.find(s => s.id === selectedShopId);
+      const item = shop.menus.find(m => m.id === menuId);
+      const existing = cart.find(c => c.id === menuId);
+      if (existing) existing.qty += 1;
+      else cart.push({ ...item, qty: 1 });
+      renderCart();
+    }
+
+    function changeQty(menuId, delta) {
+      const idx = cart.findIndex(c => c.id === menuId);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderCart();
+    }
+
+    function clearCart() { cart = []; renderCart(); }
+
+    let currentSatang = 0;
+    function renderCart() {
+      const wrap = document.getElementById("cart-items");
+      if (cart.length === 0) {
+        wrap.innerHTML = `<p class="text-slate-400 text-sm py-2">ยังไม่มีสินค้าในตะกร้า</p>`;
+        document.getElementById("cart-total-display").textContent = "0.00 บ.";
+        document.getElementById("cart-breakdown").textContent = "รวมค่าส่งแล้ว โอนครั้งเดียวจบบิล";
+        return;
+      }
+      wrap.innerHTML = cart.map(c => `
+        <div class="flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl">
+          <div class="min-w-0">
+            <div class="font-semibold text-slate-800 truncate">${c.name}</div>
+            <div class="text-xs text-slate-500">${c.price * c.qty} บ.</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="changeQty('${c.id}', -1)" class="w-6 h-6 rounded-lg bg-slate-200 font-bold">-</button>
+            <span class="text-xs font-bold w-4 text-center">${c.qty}</span>
+            <button onclick="changeQty('${c.id}', 1)" class="w-6 h-6 rounded-lg bg-blue-600 text-white font-bold">+</button>
+          </div>
+        </div>
+      `).join("");
+
+      const foodTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+      const riderFee = parseInt(document.getElementById("cart-zone").value, 10) || 30;
+      const tipFee = document.getElementById("cart-rain-tip").checked ? 10 : 0;
+      const useSatang = document.getElementById("cart-satang").checked;
+      if (useSatang && currentSatang === 0) currentSatang = (Math.floor(Math.random() * 89) + 10) / 100;
+      if (!useSatang) currentSatang = 0;
+
+      const grandTotal = foodTotal + riderFee + tipFee + currentSatang;
+      document.getElementById("cart-total-display").textContent = `${grandTotal.toFixed(2)} บ.`;
+      document.getElementById("cart-breakdown").textContent = `รวมค่าสินค้า + ค่าส่งเหมาโซน${tipFee ? " + ค่าฝนตก/ทิป" : ""} เป็นยอดเดียว`;
+    }
+
+    function placeOrder() {
+      if (cart.length === 0) return alert("กรุณาเลือกสินค้าอย่างน้อย 1 รายการ");
+      const name = document.getElementById("cust-name").value.trim() || "ลูกค้าชุมชน";
+      const phone = document.getElementById("cust-phone").value.trim() || "ไม่ระบุเบอร์";
+      const address = document.getElementById("cust-address").value.trim() || "บางปลาสร้อย";
+
+      const shop = SHOPS.find(s => s.id === selectedShopId);
+      const foodTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+      const riderFee = parseInt(document.getElementById("cart-zone").value, 10) || 30;
+      const tipFee = document.getElementById("cart-rain-tip").checked ? 10 : 0;
+      const useSatang = document.getElementById("cart-satang").checked;
+      const satang = useSatang ? (Math.floor(Math.random() * 89) + 10) / 100 : 0;
+      const totalAmount = Number((foodTotal + riderFee + tipFee + satang).toFixed(2));
+
+      const orderId = "ORD-" + Math.floor(10000 + Math.random() * 90000);
+      const newOrder = {
+        id: orderId,
+        date: todayDate(),
+        shopId: shop.id,
+        shopName: shop.name,
+        shopSoi: shop.soi,
+        shopPhone: shop.phone,
+        customer: { name, phone, address },
+        items: cart.map(c => ({ name: c.name, qty: c.qty, price: c.price })),
+        riderFee,
+        tipFee,
+        totalAmount,
+        status: "pending_payment",
+        hasOwnRider: false,
+        foodReady: false,
+        merchantConfirmedRiderPickup: false,
+        rider: null,
+        pickupPhotoUrl: "",
+        timestamps: { createdAt: nowTime(), verifiedAt: null, readyAt: null, riderAcceptedAt: null, merchantRiderConfirmAt: null, pickedUpAt: null, deliveredAt: null, closedAt: null },
+        dispute: null
+      };
+
+      const orders = getOrders();
+      orders.unshift(newOrder);
+      saveOrders(orders);
+      localStorage.setItem(KEYS.lastOrderId, orderId);
+
+      speakThai(`มีออเดอร์ใหม่ รหัส ${orderId} ยอดรวม ${Math.floor(totalAmount)} บาท กรุณาตรวจสอบยอดเงินเข้าค่ะ`);
+
+      cart = [];
+      currentSatang = 0;
+      document.getElementById("qr-order-id").textContent = `${orderId} • ${shop.id.toUpperCase()} (${shop.name})`;
+      document.getElementById("qr-amount-text").textContent = `${totalAmount.toFixed(2)} บ.`;
+      document.getElementById("qr-modal").classList.remove("hidden");
+    }
+
+    function closeQrModal() {
+      document.getElementById("qr-modal").classList.add("hidden");
+      setCustomerMode("news");
+    }
+
+    // Customer Order Tracker (NO rider face photo)
+    function renderCustomerOrderTracker() {
+      const box = document.getElementById("customer-order-tracker");
+      const lastId = localStorage.getItem(KEYS.lastOrderId);
+      const order = getOrders().find(o => o.id === lastId);
+      if (!order) { box.classList.add("hidden"); return; }
+
+      box.classList.remove("hidden");
+      const riderInfo = order.rider ? `
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs space-y-0.5">
+          <div class="font-bold text-blue-800">✅ ไรเดอร์รับงานแล้ว (ผ่านการยืนยันตัวตน) ${order.timestamps?.riderAcceptedAt ? `• เวลา ${order.timestamps.riderAcceptedAt}` : ""}</div>
+          <div>ชื่อ: <strong>${order.rider.name}</strong> (${order.rider.type === "win" ? "วินมอเตอร์ไซค์" : "ไรเดอร์อิสระ"})</div>
+          <div>เลขเสื้อวิน / ทะเบียน: <strong>${order.rider.winOrPlate}</strong> • โทร: <strong>${order.rider.phone}</strong></div>
+        </div>` : "";
+
+      const pickupPhotoBlock = order.pickupPhotoUrl ? `
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-3 text-xs">
+          ${order.pickupPhotoUrl.startsWith("data:") || order.pickupPhotoUrl.startsWith("http")
+            ? `<img src="${order.pickupPhotoUrl}" class="w-20 h-20 object-cover rounded-xl border border-emerald-300 shrink-0" alt="รูปยืนยันรับของ">`
+            : `<div class="px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 font-bold shrink-0">✓ แนบรูปแล้ว</div>`}
+          <div class="space-y-0.5">
+            <div class="font-bold text-emerald-900">รูปยืนยันรับบิล / ถุงสินค้าจากร้าน</div>
+            <div class="text-emerald-700">บันทึกเวลา ${order.timestamps?.pickedUpAt || "-"}</div>
+          </div>
+        </div>` : "";
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-base text-blue-800">ติดตามสถานะออเดอร์ล่าสุด</h3>
+          <span class="text-xs font-mono font-bold text-slate-600">${order.id} • ${order.shopId.toUpperCase()}</span>
+        </div>
+        <div class="text-sm font-semibold text-slate-800">${order.shopName} — ยอดโอนรวม ${order.totalAmount.toFixed(2)} บ.</div>
+        <div class="flex flex-wrap gap-2 items-center">
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${STATUS_LABEL[order.status] || order.status}</span>
+          ${order.hasOwnRider ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">ร้านมีไรเดอร์พร้อมส่ง</span>` : ""}
+          ${order.foodReady ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">ร้านทำอาหารเสร็จแล้ว</span>` : ""}
+          ${order.merchantConfirmedRiderPickup ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">ร้านส่งมอบให้ไรเดอร์แล้ว</span>` : ""}
+        </div>
+        ${pickupPhotoBlock}
+        ${riderInfo}
+      `;
+    }
+
+    // ---------- MERCHANT UI ----------
+    function merchantLogin() {
+      const rawId = document.getElementById("login-shop-id").value.trim().toLowerCase();
+      const pin = document.getElementById("login-shop-pin").value.trim();
+      const match = rawId.match(/s\d{3}/);
+      const shopId = match ? match[0] : rawId;
+      const shop = SHOPS.find(s => s.id === shopId);
+      if (!shop) return alert("ไม่พบรหัสร้าน เช่น s001 - s052");
+      if (pin !== shop.pin) return alert("รหัส PIN ไม่ถูกต้อง (ค่าเริ่มต้น: 1234)");
+      localStorage.setItem(KEYS.merchantSession, shop.id);
+      speakThai(`ยินดีต้อนรับร้าน ${shop.name} เข้าสู่ระบบค่ะ`);
+      renderMerchantView();
+    }
+
+    function merchantLogout() {
+      localStorage.removeItem(KEYS.merchantSession);
+      renderMerchantView();
+    }
+
+    function setMerchantTab(tab) {
+      merchantTab = tab;
+      ["active", "history", "media"].forEach(t => {
+        document.getElementById(`merch-panel-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`merch-tab-${t}`).className = t === tab
+          ? "px-3.5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white"
+          : "px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      });
+      renderMerchantView();
+    }
+
+    function renderMerchantView() {
+      const shopId = localStorage.getItem(KEYS.merchantSession);
+      const loginCard = document.getElementById("merchant-login-card");
+      const dash = document.getElementById("merchant-dashboard");
+      if (!shopId) {
+        loginCard.classList.remove("hidden");
+        dash.classList.add("hidden");
+        return;
+      }
+      loginCard.classList.add("hidden");
+      dash.classList.remove("hidden");
+      const shop = SHOPS.find(s => s.id === shopId);
+      document.getElementById("merch-shop-title").textContent = `${shop.id.toUpperCase()} - ${shop.name}`;
+
+      const orders = getOrders().filter(o => o.shopId === shopId);
+      const activeOrders = orders.filter(o => !isClosed(o.status));
+      const closedOrders = orders.filter(o => isClosed(o.status));
+
+      // Active Panel (Fix #2: separate merchantConfirmedRiderPickup from riderAccepted; Fix #4: own rider checkbox before verify)
+      const activeWrap = document.getElementById("merch-panel-active");
+      if (activeOrders.length === 0) {
+        activeWrap.innerHTML = `<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">ยังไม่มีออเดอร์ที่กำลังดำเนินการ</div>`;
+      } else {
+        activeWrap.innerHTML = activeOrders.map(o => {
+          const verifiedLocked = o.status !== "pending_payment";
+          const readyLocked = o.foodReady || isClosed(o.status);
+          // ปุ่ม "3. ไรเดอร์รับออเดอร์ไปแล้ว (ฝั่งร้านกดยืนยัน)" แยกจากสถานะที่ไรเดอร์กดรับงาน!
+          const merchantConfirmRiderLocked = !!o.merchantConfirmedRiderPickup || o.status === "pending_payment" || isClosed(o.status);
+
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                <div>
+                  <span class="font-mono font-bold text-blue-700">${o.id}</span>
+                  <span class="text-xs text-slate-500 ml-2">สั่งเวลา ${o.timestamps.createdAt}</span>
+                  ${o.hasOwnRider ? `<span class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">ร้านมีไรเดอร์พร้อมส่ง</span>` : ""}
+                </div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">${STATUS_LABEL[o.status]}</span>
+              </div>
+              <div class="text-sm space-y-1">
+                <div><strong>ลูกค้า:</strong> ${o.customer.name} (${o.customer.phone}) • ${o.customer.address}</div>
+                <div><strong>รายการ:</strong> ${o.items.map(i => `${i.name} x${i.qty}`).join(", ")}</div>
+                <div class="font-bold text-blue-700">ยอดโอนรวมเดียว: ${o.totalAmount.toFixed(2)} บ. (ค่าไรเดอร์ ${o.riderFee + o.tipFee} บ.)</div>
+              </div>
+              ${o.rider ? `
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs space-y-0.5">
+                  <div class="font-bold text-blue-800">ข้อมูลไรเดอร์ผู้รับงาน (ฝั่งไรเดอร์กดรับงานแล้ว ${o.timestamps.riderAcceptedAt || ""})</div>
+                  <div>ชื่อ: <strong>${o.rider.name}</strong> (${o.rider.type === "win" ? "วินมอเตอร์ไซค์" : "ไรเดอร์อิสระ"}) • เลขเสื้อวิน/ทะเบียน: <strong>${o.rider.winOrPlate}</strong> • โทร: <strong>${o.rider.phone}</strong></div>
+                </div>` : ""}
+              ${o.pickupPhotoUrl ? `
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center gap-3 text-xs">
+                  <img src="${o.pickupPhotoUrl}" class="w-16 h-16 object-cover rounded-lg border" alt="pickup">
+                  <div class="text-emerald-800 font-semibold">ไรเดอร์ถ่ายรูปบิล/ถุงสินค้าแล้ว (เวลา ${o.timestamps.pickedUpAt || "-"})</div>
+                </div>` : ""}
+
+              ${!verifiedLocked ? `
+                <label class="flex items-center gap-2 text-xs font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 cursor-pointer">
+                  <input id="own-rider-${o.id}" type="checkbox" ${o.hasOwnRider ? "checked" : ""} class="rounded text-indigo-600">
+                  ร้านมีไรเดอร์พร้อมนำส่งอยู่แล้ว (ไม่ต้องรอเรียกวินเพิ่ม)
+                </label>` : ""}
+
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button ${verifiedLocked ? "disabled" : ""} onclick="merchantVerifyOrder('${o.id}')"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold ${verifiedLocked ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-emerald-600 text-white hover:bg-emerald-700"}">
+                  ${verifiedLocked ? "✓ ยืนยันยอดแล้ว (ล็อก)" : "1. ยืนยันยอด & เรียกไรเดอร์"}
+                </button>
+                <button ${readyLocked ? "disabled" : ""} onclick="merchantFoodReady('${o.id}')"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold ${readyLocked ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-amber-500 text-white hover:bg-amber-600"}">
+                  ${o.foodReady ? "✓ ออเดอร์เสร็จแล้ว (ล็อก)" : "2. ออเดอร์เสร็จแล้ว"}
+                </button>
+                <button ${merchantConfirmRiderLocked ? "disabled" : ""} onclick="merchantMarkRiderAccepted('${o.id}')"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold ${merchantConfirmRiderLocked ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-blue-600 text-white hover:bg-blue-700"}">
+                  ${o.merchantConfirmedRiderPickup ? "✓ ร้านยืนยันไรเดอร์รับของแล้ว (ล็อก)" : "3. ร้านยืนยัน: ไรเดอร์รับออเดอร์ไปแล้ว"}
+                </button>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      // Daily History Panel (Grouped by date, expandable ORD-xxxxx • S001)
+      const histWrap = document.getElementById("merch-panel-history");
+      if (closedOrders.length === 0) {
+        histWrap.innerHTML = `<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">ยังไม่มีประวัติออเดอร์ที่ปิดงานแล้ว</div>`;
+      } else {
+        const grouped = {};
+        closedOrders.forEach(o => {
+          const d = o.date || todayDate();
+          if (!grouped[d]) grouped[d] = [];
+          grouped[d].push(o);
+        });
+        histWrap.innerHTML = Object.keys(grouped).sort().reverse().map(date => `
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold text-slate-600 uppercase tracking-wide">วันที่ ${date} (${grouped[date].length} รายการ)</h4>
+            ${grouped[date].map(o => {
+              const open = !!expandedHistoryOrders[o.id];
+              return `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <button onclick="toggleHistoryOrder('${o.id}')" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50">
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-bold text-sm text-slate-800">${o.id} • ${o.shopId.toUpperCase()}</span>
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${o.status === "delivered" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">${STATUS_LABEL[o.status]}</span>
+                    </div>
+                    <span class="text-xs text-slate-500">${open ? "ซ่อน ▲" : "ดูรายละเอียด ▼"}</span>
+                  </button>
+                  ${open ? `
+                    <div class="px-4 pb-4 pt-2 border-t bg-slate-50 text-xs space-y-1 text-slate-700">
+                      <div><strong>ลูกค้า:</strong> ${o.customer.name} (${o.customer.phone}) • ${o.customer.address}</div>
+                      <div><strong>รายการ:</strong> ${o.items.map(i => `${i.name} x${i.qty}`).join(", ")}</div>
+                      <div><strong>ยอดรวม:</strong> ${o.totalAmount.toFixed(2)} บ. | <strong>ค่าไรเดอร์:</strong> ${o.riderFee + o.tipFee} บ. ${o.hasOwnRider ? "(ร้านมีไรเดอร์เอง)" : ""}</div>
+                      <div><strong>ไรเดอร์:</strong> ${o.rider ? `${o.rider.name} (${o.rider.winOrPlate}, โทร ${o.rider.phone})` : "-"}</div>
+                      <div><strong>เวลา:</strong> รับงาน ${o.timestamps.riderAcceptedAt || "-"} • ร้านยืนยันส่งมอบ ${o.timestamps.merchantRiderConfirmAt || "-"} • รับของ ${o.timestamps.pickedUpAt || "-"} • ปิดงาน ${o.timestamps.closedAt || o.timestamps.deliveredAt || "-"}</div>
+                      ${o.pickupPhotoUrl ? `<img src="${o.pickupPhotoUrl}" class="w-24 h-24 object-cover rounded-lg border mt-1" alt="pickup">` : ""}
+                      ${o.dispute ? `<div class="text-rose-700 font-semibold">ข้อพิพาท (${o.dispute.faultParty}): ${o.dispute.reason}</div>` : ""}
+                    </div>` : ""}
+                </div>`;
+            }).join("")}
+          </div>
+        `).join("");
+      }
+
+      // Media previews
+      const media = getMedia()[shopId] || {};
+      const bp = document.getElementById("merch-banner-preview");
+      bp.innerHTML = media.banner ? `<img src="${media.banner}" class="w-full h-full object-cover">` : "ยังไม่มีแบนเนอร์";
+      const lp = document.getElementById("merch-logo-preview");
+      lp.innerHTML = media.logo ? `<img src="${media.logo}" class="w-full h-full object-cover">` : "ไม่มีโลโก้";
+      document.getElementById("merch-menu-media-list").innerHTML = shop.menus.map(m => {
+        const img = media.menus?.[m.id];
+        return `
+          <div class="border rounded-xl p-3 flex items-center gap-3">
+            <div class="w-16 h-16 rounded-lg bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center text-[10px] text-slate-400">
+              ${img ? `<img src="${img}" class="w-full h-full object-cover">` : "ไม่มีรูป"}
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-xs font-bold truncate">${m.name}</div>
+              <input type="file" accept="image/*" onchange="uploadMenuMedia('${m.id}', this)" class="text-[10px] w-full">
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function toggleHistoryOrder(id) {
+      expandedHistoryOrders[id] = !expandedHistoryOrders[id];
+      renderMerchantView();
+    }
+
+    function merchantVerifyOrder(id) {
+      const orders = getOrders();
+      const o = orders.find(x => x.id === id);
+      if (!o || o.status !== "pending_payment") return;
+      const ownRiderCb = document.getElementById(`own-rider-${id}`);
+      o.hasOwnRider = !!(ownRiderCb && ownRiderCb.checked);
+      o.status = "verified_calling_rider";
+      o.timestamps.verifiedAt = nowTime();
+      saveOrders(orders);
+      speakThai(o.hasOwnRider
+        ? `ยืนยันยอดออเดอร์ ${id} เรียบร้อยค่ะ ร้านมีไรเดอร์พร้อมนำส่งอยู่แล้ว`
+        : `ยืนยันยอดออเดอร์ ${id} เรียบร้อย กำลังเรียกไรเดอร์ค่ะ`);
+      renderMerchantView();
+    }
+
+    function merchantFoodReady(id) {
+      const orders = getOrders();
+      const o = orders.find(x => x.id === id);
+      if (!o || isClosed(o.status)) return;
+      o.foodReady = true;
+      o.timestamps.readyAt = nowTime();
+      saveOrders(orders);
+      speakThai(`ออเดอร์ ${id} ทำเสร็จพร้อมส่งแล้วค่ะ`);
+      renderMerchantView();
+    }
+
+    // แยกปุ่มฝั่งร้านค้าออกมาต่างหาก ไม่ทับ/ไม่โดนล็อกเพราะไรเดอร์กดรับงาน
+    function merchantMarkRiderAccepted(id) {
+      const orders = getOrders();
+      const o = orders.find(x => x.id === id);
+      if (!o || isClosed(o.status)) return;
+      o.merchantConfirmedRiderPickup = true;
+      o.timestamps.merchantRiderConfirmAt = nowTime();
+      saveOrders(orders);
+      speakThai(`ร้านค้ายืนยันส่งมอบออเดอร์ ${id} ให้ไรเดอร์เรียบร้อยค่ะ`);
+      renderMerchantView();
+    }
+
+    function uploadShopMedia(type, input) {
+      const file = input.files[0];
+      if (!file) return;
+      const shopId = localStorage.getItem(KEYS.merchantSession);
+      compressImage(file, 800, 0.65, (dataUrl) => {
+        if (!dataUrl) return;
+        const media = getMedia();
+        if (!media[shopId]) media[shopId] = { menus: {} };
+        media[shopId][type] = dataUrl;
+        saveMedia(media);
+        renderMerchantView();
+      });
+    }
+
+    function removeShopMedia(type) {
+      const shopId = localStorage.getItem(KEYS.merchantSession);
+      const media = getMedia();
+      if (media[shopId]) { delete media[shopId][type]; saveMedia(media); }
+      renderMerchantView();
+    }
+
+    function uploadMenuMedia(menuId, input) {
+      const file = input.files[0];
+      if (!file) return;
+      const shopId = localStorage.getItem(KEYS.merchantSession);
+      compressImage(file, 600, 0.6, (dataUrl) => {
+        if (!dataUrl) return;
+        const media = getMedia();
+        if (!media[shopId]) media[shopId] = { menus: {} };
+        if (!media[shopId].menus) media[shopId].menus = {};
+        media[shopId].menus[menuId] = dataUrl;
+        saveMedia(media);
+        renderMerchantView();
+      });
+    }
+
+    // ---------- RIDER UI ----------
+    function saveRiderDoc(kind, input) {
+      const file = input.files[0];
+      if (!file) return;
+      compressImage(file, 600, 0.6, (dataUrl) => {
+        if (!dataUrl) return;
+        const docs = readJSON(KEYS.riderDocs, {});
+        docs[kind] = dataUrl;
+        writeJSON(KEYS.riderDocs, docs);
+      });
+    }
+
+    function saveRiderProfile() {
+      const name = document.getElementById("rider-name").value.trim();
+      const phone = document.getElementById("rider-phone").value.trim();
+      const type = document.getElementById("rider-type").value;
+      const winOrPlate = document.getElementById("rider-plate").value.trim();
+      const agree = document.getElementById("rider-policy-agree").checked;
+      if (!name || !phone || !winOrPlate) return alert("กรุณากรอกชื่อ เบอร์โทร และเลขเสื้อวิน/ทะเบียนรถให้ครบ");
+      if (!agree) return alert("กรุณากดยอมรับกติกา Zero Delivery ก่อนบันทึก");
+
+      const prev = getRider();
+      const profile = {
+        id: prev?.id || "rider_" + Math.floor(1000 + Math.random() * 9000),
+        name, phone, type, winOrPlate,
+        approvalStatus: prev?.approvalStatus || "pending"
+      };
+      writeJSON(KEYS.riderProfile, profile);
+      document.getElementById("rider-reg-details").open = false;
+      renderRiderView();
+    }
+
+    function adminDemoApprove(status) {
+      const r = getRider();
+      if (!r) return alert("กรุณาลงทะเบียนไรเดอร์ก่อนครับ");
+      r.approvalStatus = status;
+      writeJSON(KEYS.riderProfile, r);
+      renderRiderView();
+    }
+
+    function setRiderFilter(f) {
+      riderFilter = f;
+      document.getElementById("rf-active").className = f === "active"
+        ? "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white"
+        : "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700";
+      document.getElementById("rf-history").className = f === "history"
+        ? "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white"
+        : "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700";
+      renderRiderView();
+    }
+
+    function renderRiderView() {
+      const r = getRider();
+      const badge = document.getElementById("rider-status-badge");
+      if (r) {
+        document.getElementById("rider-name").value = r.name || "";
+        document.getElementById("rider-phone").value = r.phone || "";
+        document.getElementById("rider-type").value = r.type || "win";
+        document.getElementById("rider-plate").value = r.winOrPlate || "";
+        document.getElementById("rider-policy-agree").checked = true;
+      }
+
+      const container = document.getElementById("rider-jobs-container");
+      if (!r) {
+        badge.textContent = "ยังไม่ได้ลงทะเบียนไรเดอร์ (เปิดแถบลงทะเบียนด้านบน)";
+        badge.className = "text-xs mt-0.5 font-semibold text-amber-700";
+        container.innerHTML = `<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">กรุณาลงทะเบียนยืนยันตัวตนไรเดอร์ในแถบด้านบนก่อนครับ</div>`;
+        return;
+      }
+      if (r.approvalStatus === "pending") {
+        badge.textContent = `${r.name} • สถานะ: รออนุมัติจากแอดมิน (ยังไม่เห็นคิวงาน)`;
+        badge.className = "text-xs mt-0.5 font-semibold text-amber-700";
+        container.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center text-sm text-amber-800">รอแอดมินตรวจสอบตัวตน (กด "จำลองแอดมิน: อนุมัติ" ด้านบนเพื่อทดสอบรับงาน)</div>`;
+        return;
+      }
+      if (r.approvalStatus === "suspended") {
+        badge.textContent = `${r.name} • สถานะ: ระงับการรับงานชั่วคราว`;
+        badge.className = "text-xs mt-0.5 font-semibold text-rose-700";
+        container.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center text-sm text-rose-800">บัญชีถูกระงับชั่วคราว ไม่สามารถรับงานได้</div>`;
+        return;
+      }
+
+      badge.textContent = `${r.name} (${r.type === "win" ? "วิน" : "อิสระ"}: ${r.winOrPlate}) • อนุมัติแล้ว ✓`;
+      badge.className = "text-xs mt-0.5 font-semibold text-emerald-700";
+
+      const orders = getOrders();
+      if (riderFilter === "history") {
+        const closed = orders.filter(o => isClosed(o.status));
+        container.innerHTML = closed.length === 0
+          ? `<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">ยังไม่มีประวัติงานที่ปิดแล้ว</div>`
+          : closed.map(o => `
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 text-xs space-y-1 text-slate-700">
+              <div class="flex justify-between items-center">
+                <span class="font-mono font-bold text-sm">${o.id} • ${o.shopName}</span>
+                <span class="px-2 py-0.5 rounded-full font-bold ${o.status === "delivered" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">${STATUS_LABEL[o.status]}</span>
+              </div>
+              <div>ค่าไรเดอร์: <strong>${o.riderFee + o.tipFee} บ.</strong> • รับงาน ${o.timestamps.riderAcceptedAt || "-"} • ปิดงาน ${o.timestamps.closedAt || o.timestamps.deliveredAt || "-"}</div>
+              ${o.dispute ? `<div class="text-rose-700">เหตุผล (${o.dispute.faultParty}): ${o.dispute.reason}</div>` : ""}
+            </div>`).join("");
+        return;
+      }
+
+      // Active Jobs (PRIVACY: Hide food total, show ONLY rider fee! Fix #3: MANDATORY photo on pickup)
+      const active = orders.filter(o => ["verified_calling_rider", "rider_accepted", "rider_picked_up"].includes(o.status));
+      if (active.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">ยังไม่มีงานที่ร้านยืนยันยอดและเรียกไรเดอร์</div>`;
+        return;
+      }
+      container.innerHTML = active.map(o => `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+            <div>
+              <span class="font-mono font-bold text-blue-700">${o.id} • ${o.shopId.toUpperCase()}</span>
+              ${o.hasOwnRider ? `<span class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">ร้านมีไรเดอร์พร้อมส่ง</span>` : ""}
+            </div>
+            <span class="text-sm font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">ค่าไรเดอร์ ${o.riderFee + o.tipFee} บ.</span>
+          </div>
+          <div class="text-sm space-y-1">
+            <div><strong>ร้านรับของ:</strong> ${o.shopName} (${o.shopSoi}) • โทร ${o.shopPhone}</div>
+            <div><strong>จุดส่งลูกค้า:</strong> ${o.customer.name} • ${o.customer.address} • โทร ${o.customer.phone}</div>
+            <div class="text-xs text-slate-500">สถานะ: <strong>${STATUS_LABEL[o.status]}</strong> ${o.foodReady ? "• ร้านทำเสร็จแล้ว" : ""}</div>
+            <p class="text-[11px] text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg inline-block">ไม่แสดงยอดค่าอาหาร — ไรเดอร์ไม่จับเงินสดจากลูกค้า</p>
+          </div>
+          ${o.pickupPhotoUrl ? `
+            <div class="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 p-2 rounded-xl">
+              <img src="${o.pickupPhotoUrl}" class="w-12 h-12 object-cover rounded-lg border" alt="pickup">
+              <span class="font-semibold">แนบรูปบิล/ถุงเรียบร้อยแล้ว</span>
+            </div>` : ""}
+          <div class="flex flex-wrap gap-2">
+            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.shopName + ' บางปลาสร้อย ชลบุรี')}" target="_blank"
+              class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold hover:bg-slate-200">เปิด Google Maps</a>
+            ${o.status === "verified_calling_rider" ? `
+              <button onclick="riderAcceptJob('${o.id}')" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">ไรเดอร์รับงานแล้ว</button>
+            ` : ""}
+            ${o.status === "rider_accepted" ? `
+              <label class="px-4 py-2.5 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 cursor-pointer shadow">
+                📷 ถ่ายรูปบิล/ถุง เพื่อยืนยันรับของ (บังคับ)
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="riderPickUp('${o.id}', this)">
+              </label>
+              <button onclick="alert('กรุณาถ่ายรูปบิลหรือถุงสินค้าเพื่อยืนยันรับของก่อนกดปิดงานส่งสำเร็จครับ')" class="px-5 py-2.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed">🔒 ปิดงานส่งถึงมือลูกค้าสำเร็จ (รอถ่ายรูปรับของ)</button>
+            ` : ""}
+            ${o.status === "rider_picked_up" ? `
+              <button onclick="riderDeliver('${o.id}')" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow">✅ ปิดงานส่งถึงมือลูกค้าสำเร็จ</button>
+            ` : ""}
+            <button onclick="openDisputeModal('${o.id}')" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">แจ้งปัญหา/ไม่สำเร็จ</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function riderAcceptJob(id) {
+      const r = getRider();
+      const orders = getOrders();
+      const o = orders.find(x => x.id === id);
+      if (!o || !r) return;
+      o.status = "rider_accepted";
+      o.rider = { id: r.id, name: r.name, phone: r.phone, type: r.type, winOrPlate: r.winOrPlate };
+      o.timestamps.riderAcceptedAt = nowTime();
+      saveOrders(orders);
+      speakThai(`ไรเดอร์ ${r.name} รับงานออเดอร์ ${id} แล้วค่ะ`);
+      renderRiderView();
+    }
+
+    // ย่อและบีบอัดรูปด้วย Canvas ก่อนเก็บลง localStorage (กันรูปจากกล้องแท็บเล็ตใหญ่เกินโควตา 5 MB)
+    function compressImage(file, maxW = 600, quality = 0.6, cb) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxW / (img.width || maxW));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          try {
+            cb(canvas.toDataURL("image/jpeg", quality));
+          } catch {
+            cb(reader.result);
+          }
+        };
+        img.onerror = () => cb(reader.result);
+        img.src = reader.result;
+      };
+      reader.onerror = () => cb(null);
+      reader.readAsDataURL(file);
+    }
+
+    // บังคับต้องถ่าย/แนบรูปบิลหรือถุงสินค้าก่อนยืนยันรับของ
+    function riderPickUp(id, input) {
+      const file = input && input.files && input.files[0];
+      if (!file) {
+        alert("กรุณาถ่ายรูปบิลหรือถุงสินค้าก่อนยืนยันรับของครับ");
+        return;
+      }
+      compressImage(file, 600, 0.6, (dataUrl) => {
+        const orders = getOrders();
+        const o = orders.find(x => x.id === id);
+        if (!o) return;
+        o.status = "rider_picked_up";
+        o.timestamps.pickedUpAt = nowTime();
+        o.pickupPhotoUrl = dataUrl || "";
+        saveOrders(orders);
+        try { input.value = ""; } catch {}
+        speakThai(`ไรเดอร์ถ่ายรูปและรับของออเดอร์ ${id} เรียบร้อย กำลังนำส่งค่ะ`);
+        renderRiderView();
+      });
+    }
+
+    function riderDeliver(id) {
+      const orders = getOrders();
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      o.status = "delivered";
+      o.timestamps.deliveredAt = nowTime();
+      o.timestamps.closedAt = nowTime();
+      saveOrders(orders);
+      speakThai(`ออเดอร์ ${id} ส่งถึงมือลูกค้าเรียบร้อย ขอบคุณค่ะ`);
+      renderRiderView();
+    }
+
+    function openDisputeModal(id) {
+      document.getElementById("dispute-order-id").value = id;
+      document.getElementById("dispute-reason").value = "";
+      document.getElementById("dispute-modal").classList.remove("hidden");
+    }
+
+    function closeDisputeModal() {
+      document.getElementById("dispute-modal").classList.add("hidden");
+    }
+
+    function submitDispute() {
+      const id = document.getElementById("dispute-order-id").value;
+      const faultParty = document.getElementById("dispute-fault").value;
+      const reason = document.getElementById("dispute-reason").value.trim();
+      if (!reason) return alert("กรุณาระบุเหตุผลจำเป็น / รายละเอียดหน้างาน");
+      const orders = getOrders();
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      o.status = "failed_delivery";
+      o.timestamps.closedAt = nowTime();
+      o.dispute = { faultParty, reason };
+      saveOrders(orders);
+      closeDisputeModal();
+      speakThai(`ออเดอร์ ${id} ถูกแจ้งปัญหาและปิดงานไม่สำเร็จค่ะ`);
+      renderRiderView();
+    }
+
+    function clearAppTestData() {
+      if (!confirm("ต้องการล้างออเดอร์และรูปที่ค้างในเครื่องใช่ไหม? (เว็บอื่นไม่กระทบ)")) return;
+      ["zd_orders_v21", "zd_media_v21", "zd_rider_docs_v21", "zd_last_order_id_v21"]
+        .forEach(k => localStorage.removeItem(k));
+      location.reload();
+    }
+
+    // Init
+    setCustomerMode("news");
+  </script>
+</body>
+</html>
