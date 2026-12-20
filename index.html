@@ -72,16 +72,22 @@
           </div>
         </div>
 
-        <div class="grid sm:grid-cols-2 gap-4">
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">ประกาศชุมชน</span>
-            <h3 class="font-bold text-lg mt-2">กติกาโอนตรง & ความปลอดภัย</h3>
-            <p class="text-sm text-slate-600 mt-1">ยอดชำระจะรวมค่าอาหาร + ค่าส่ง (+10 บ. ฝนตก/ทิปถ้าเลือก) เป็นยอดเดียว พร้อมตัวเลือกสุ่มเศษสตางค์เพื่อกันยอดชน ไรเดอร์จะเห็นเฉพาะ <strong>ค่าไรเดอร์</strong> เท่านั้น ไม่มีการจับเงินสดค่าอาหาร</p>
+        <!-- Ad Banner Slot (ตำแหน่ง A) -->
+        <div id="ad-hero-container"></div>
+
+        <!-- Dynamic News & Sponsored Cards (ตำแหน่ง B) -->
+        <div id="news-grid-container" class="grid sm:grid-cols-2 gap-4"></div>
+
+        <!-- Contact / Advertise Card (ตำแหน่ง C) -->
+        <div id="ad-cta-container" class="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-dashed border-amber-300 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+          <div class="text-center sm:text-left">
+            <span class="text-[11px] font-bold text-amber-800 bg-amber-200 px-2.5 py-0.5 rounded-full">พื้นที่โฆษณา / ฝากร้าน</span>
+            <h3 class="font-bold text-lg text-slate-900 mt-1">สนใจลงโฆษณาหรือโปรโมตร้านค้า</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">จ่ายคงที่ ไม่มี GP โปรโมตเมนูเด่นหรือร้านแนะนำในหน้าแรกของ Zero Delivery</p>
           </div>
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <span class="text-xs font-bold text-blue-700 bg-blue-100 px-2.5 py-1 rounded-full">ข่าวสารร้านค้า</span>
-            <h3 class="font-bold text-lg mt-2">เปิดรับทั้งพี่วิน & ไรเดอร์อิสระ</h3>
-            <p class="text-sm text-slate-600 mt-1">ระบบคัดกรองตัวตนก่อนกดรับงานทุกครั้ง และบันทึกเวลาประทับตรา (Timestamp) แยกขั้นตอน "รับงาน" กับ "ถึงร้าน/รับของ" พร้อมถ่ายรูปบิล/ถุงชัดเจน</p>
+          <div class="flex flex-wrap justify-center gap-2 shrink-0">
+            <a id="ad-call-btn" href="tel:0805657899" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow">📞 โทร 0805657899</a>
+            <button onclick="openLineQrModal()" class="px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-bold shadow">💬 สแกน LINE ติดต่อ</button>
           </div>
         </div>
 
@@ -349,6 +355,112 @@
       <div id="rider-jobs-container" class="space-y-3"></div>
     </section>
 
+
+    <!-- ===================== 4. ADMIN VIEW (?role=admin) ===================== -->
+    <section id="view-admin" class="hidden space-y-4">
+      <!-- Admin Login -->
+      <div id="admin-login-card" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="text-center">
+          <h2 class="text-xl font-bold text-slate-800">เข้าสู่ระบบแอดมิน</h2>
+          <p class="text-xs text-slate-500 mt-1">จัดการข่าวสารชุมชน • พื้นที่โฆษณา • คิวอาร์โค้ด LINE</p>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน PIN แอดมิน</label>
+            <input id="admin-pin-input" type="password" placeholder="กรอก PIN แอดมิน (เริ่มต้น: zero ad)" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+          </div>
+          <button onclick="adminLogin()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl">เข้าสู่ระบบจัดการ</button>
+        </div>
+      </div>
+
+      <!-- Admin Dashboard -->
+      <div id="admin-dashboard" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">🛠️ แผงควบคุมแอดมิน Zero Delivery</h2>
+            <p class="text-xs text-emerald-600 font-medium">● จัดการข่าวสาร โฆษณา เบอร์โทร/QR LINE และตั้ง PIN เอง</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="switchRole('customer'); setCustomerMode('news');" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100">ดูหน้าข่าวสารจริง</button>
+            <button onclick="adminLogout()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">ออกจากระบบแอดมิน</button>
+          </div>
+        </div>
+
+        <!-- Settings: Change PIN, Phone, LINE QR -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h3 class="font-bold text-base text-slate-800">1. ตั้งค่าการติดต่อลงโฆษณา & รหัส PIN</h3>
+          <div class="grid sm:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทรปุ่ม "ติดต่อลงโฆษณา"</label>
+              <input id="admin-setting-phone" type="tel" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ลิงก์ LINE / ID LINE (เผื่อแสดงใต้ QR)</label>
+              <input id="admin-setting-line-text" type="text" placeholder="เช่น @zerodelivery หรือ https://line.me/..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">เปลี่ยนรหัส PIN แอดมินใหม่ (เว้นว่างถ้าไม่เปลี่ยน)</label>
+              <input id="admin-setting-new-pin" type="password" placeholder="ตั้งรหัสผ่านใหม่เองได้เลย" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">อัปโหลดรูป QR Code LINE</label>
+              <input type="file" accept="image/*" onchange="uploadLineQr(this)" class="text-xs w-full">
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div id="admin-qr-preview" class="w-16 h-16 rounded-xl bg-slate-100 border flex items-center justify-center text-[10px] text-slate-400 overflow-hidden">ไม่มี QR</div>
+            <button onclick="saveAdminSettings()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">บันทึกการตั้งค่า</button>
+          </div>
+        </div>
+
+        <!-- Add / Edit News & Ads -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h3 class="font-bold text-base text-slate-800">2. เพิ่มข่าวสาร / พื้นที่โฆษณาใหม่</h3>
+          <div class="grid sm:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภท</label>
+              <select id="admin-item-type" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                <option value="news">ข่าวสารชุมชน (การ์ดทั่วไป)</option>
+                <option value="ad_card">โฆษณา / ฝากร้าน (การ์ดมีป้ายโฆษณา)</option>
+                <option value="ad_hero">แบนเนอร์เด่นด้านบน (Hero Banner)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ป้ายกำกับ (Tag)</label>
+              <input id="admin-item-tag" type="text" placeholder="เช่น ประกาศชุมชน, โฆษณา, ร้านแนะนำ" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">หัวข้อข่าว / ชื่อร้านโฆษณา</label>
+              <input id="admin-item-title" type="text" placeholder="กรอกหัวข้อ..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">รายละเอียด</label>
+              <textarea id="admin-item-body" rows="2" placeholder="กรอกรายละเอียดข่าวหรือโปรโมชัน..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">เปิดหน้าร้าน (ถ้ามี เช่น s001) หรือลิงก์ URL</label>
+              <input id="admin-item-link" type="text" placeholder="เช่น s001 หรือ https://..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">วันหมดอายุ (เว้นว่าง = แสดงตลอด)</label>
+              <input id="admin-item-expire" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">แนบรูปประกอบ / รูปแบนเนอร์ (ไม่บังคับ)</label>
+              <input id="admin-item-image" type="file" accept="image/*" class="text-xs w-full">
+            </div>
+          </div>
+          <button onclick="addNewsOrAd()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow">+ เพิ่มรายการขึ้นหน้าเว็บ</button>
+        </div>
+
+        <!-- Existing List -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <h3 class="font-bold text-base text-slate-800">3. รายการข่าวสารและโฆษณาทั้งหมด</h3>
+          <div id="admin-items-list" class="space-y-2 text-sm"></div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- QR Modal -->
@@ -389,6 +501,21 @@
     </div>
   </div>
 
+  <!-- LINE QR Modal -->
+  <div id="line-qr-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-3 shadow-2xl">
+      <h3 class="font-bold text-lg text-slate-800">ติดต่อลงโฆษณาทาง LINE</h3>
+      <div id="line-qr-img-wrap" class="w-48 h-48 mx-auto bg-slate-100 border-2 border-dashed border-green-400 rounded-2xl flex items-center justify-center text-xs text-slate-500 overflow-hidden p-2">
+        ยังไม่ได้อัปโหลดรูป QR LINE
+      </div>
+      <p id="line-qr-text" class="text-xs font-semibold text-slate-700"></p>
+      <div class="flex gap-2">
+        <a id="line-modal-call" href="tel:0805657899" class="flex-1 bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs">📞 โทร 0805657899</a>
+        <button onclick="document.getElementById('line-qr-modal').classList.add('hidden')" class="flex-1 bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">ปิด</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Onboarding Role Picker Modal (แสดงเมื่อเปิดครั้งแรกและยังไม่ได้เลือกบทบาท) -->
   <div id="role-picker-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4">
@@ -416,6 +543,9 @@
     <div class="flex flex-wrap items-center justify-center gap-2">
       <button onclick="resetSavedRole()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold hover:bg-slate-200">
         เปลี่ยนประเภทผู้ใช้
+      </button>
+      <button onclick="switchRole('admin')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700">
+        จัดการข่าว/โฆษณา (แอดมิน)
       </button>
       <button onclick="clearAppTestData()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100">
         ล้างข้อมูลเทสต์แอปนี้ (คงเว็บอื่นไว้)
@@ -450,7 +580,10 @@
       riderProfile: "zd_rider_profile_v21",
       riderDocs: "zd_rider_docs_v21",
       lastOrderId: "zd_last_order_id_v21",
-      savedRole: "zd_saved_role_v1"
+      savedRole: "zd_saved_role_v1",
+      newsAds: "zd_news_ads_v1",
+      adSettings: "zd_ad_settings_v1",
+      adminSession: "zd_admin_session_v1"
     };
 
     let currentRole = "customer";
@@ -559,18 +692,20 @@
 
     function switchRole(role) {
       currentRole = role;
-      ["customer", "merchant", "rider"].forEach(r => {
-        document.getElementById(`view-${r}`).classList.toggle("hidden", r !== role);
+      ["customer", "merchant", "rider", "admin"].forEach(r => {
+        const view = document.getElementById(`view-${r}`);
+        if (view) view.classList.toggle("hidden", r !== role);
         const btn = document.getElementById(`tab-${r}`);
-        if (r === role) {
-          btn.className = "px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition";
-        } else {
-          btn.className = "px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition";
+        if (btn) {
+          btn.className = r === role
+            ? "px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition"
+            : "px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition";
         }
       });
-      if (role === "customer") renderCustomerOrderTracker();
+      if (role === "customer") { renderCustomerOrderTracker(); renderNewsAndAds(); }
       if (role === "merchant") renderMerchantView();
       if (role === "rider") renderRiderView();
+      if (role === "admin") renderAdminView();
     }
 
     // ---------- CUSTOMER UI ----------
@@ -1332,12 +1467,276 @@
       location.reload();
     }
 
+
+    // ---------- NEWS, ADS & ADMIN ----------
+    const DEFAULT_NEWS = [
+      {
+        id: "n1",
+        type: "news",
+        tag: "ประกาศชุมชน",
+        title: "กติกาโอนตรง & ความปลอดภัย",
+        body: "ยอดชำระจะรวมค่าอาหาร + ค่าส่ง (+10 บ. ฝนตก/ทิปถ้าเลือก) เป็นยอดเดียว พร้อมตัวเลือกสุ่มเศษสตางค์เพื่อกันยอดชน ไรเดอร์จะเห็นเฉพาะ ค่าไรเดอร์ เท่านั้น ไม่มีการจับเงินสดค่าอาหาร",
+        link: "",
+        expire: "",
+        image: "",
+        active: true
+      },
+      {
+        id: "n2",
+        type: "news",
+        tag: "ข่าวสารร้านค้า",
+        title: "เปิดรับทั้งพี่วิน & ไรเดอร์อิสระ",
+        body: "ระบบคัดกรองตัวตนก่อนกดรับงานทุกครั้ง และบันทึกเวลาประทับตรา (Timestamp) แยกขั้นตอน 'รับงาน' กับ 'ถึงร้าน/รับของ' พร้อมถ่ายรูปบิล/ถุงชัดเจน",
+        link: "",
+        expire: "",
+        image: "",
+        active: true
+      }
+    ];
+
+    const getAdSettings = () => readJSON(KEYS.adSettings, {
+      pin: "zero ad",
+      phone: "0805657899",
+      lineText: "",
+      lineQr: ""
+    });
+    const saveAdSettings = (s) => writeJSON(KEYS.adSettings, s);
+
+    const getNewsAds = () => {
+      const list = readJSON(KEYS.newsAds, null);
+      return Array.isArray(list) ? list : DEFAULT_NEWS;
+    };
+    const saveNewsAds = (list) => writeJSON(KEYS.newsAds, list);
+
+    function openLineQrModal() {
+      const s = getAdSettings();
+      const wrap = document.getElementById("line-qr-img-wrap");
+      wrap.innerHTML = s.lineQr
+        ? `<img src="${s.lineQr}" class="w-full h-full object-contain rounded-xl" alt="LINE QR">`
+        : `ยังไม่ได้อัปโหลดรูป QR LINE (แอดมินตั้งค่าได้)`;
+      document.getElementById("line-qr-text").textContent = s.lineText || `โทรสอบถามหรือแจ้งลงโฆษณาได้ที่ ${s.phone || "0805657899"}`;
+      const callBtn = document.getElementById("line-modal-call");
+      if (callBtn) {
+        const ph = s.phone || "0805657899";
+        callBtn.href = `tel:${ph}`;
+        callBtn.textContent = `📞 โทร ${ph}`;
+      }
+      document.getElementById("line-qr-modal").classList.remove("hidden");
+    }
+
+    function openNewsLink(link) {
+      if (!link) return;
+      const trimmed = link.trim();
+      if (/^s\d{3}$/i.test(trimmed)) {
+        openShop(trimmed.toLowerCase());
+      } else {
+        window.open(trimmed.startsWith("http") ? trimmed : "https://" + trimmed, "_blank");
+      }
+    }
+
+    function renderNewsAndAds() {
+      const s = getAdSettings();
+      const phone = s.phone || "0805657899";
+      const adCallBtn = document.getElementById("ad-call-btn");
+      if (adCallBtn) {
+        adCallBtn.href = `tel:${phone}`;
+        adCallBtn.textContent = `📞 โทร ${phone}`;
+      }
+
+      const today = todayDate();
+      const items = getNewsAds().filter(item => {
+        if (!item.active) return false;
+        if (item.expire && item.expire < today) return false;
+        return true;
+      });
+
+      const heroBox = document.getElementById("ad-hero-container");
+      const heroAds = items.filter(i => i.type === "ad_hero");
+      if (heroBox) {
+        heroBox.innerHTML = heroAds.map(ad => `
+          <div onclick="openNewsLink('${(ad.link || "").replace(/'/g, "")}')" class="bg-white rounded-2xl border-2 border-amber-300 shadow-sm overflow-hidden ${ad.link ? "cursor-pointer hover:shadow-md transition" : ""} mb-2">
+            ${ad.image ? `<img src="${ad.image}" class="w-full max-h-56 object-cover" alt="${ad.title}">` : ""}
+            <div class="p-4 flex items-center justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">${ad.tag || "โฆษณาเด่น"}</span>
+                <h3 class="font-bold text-base sm:text-lg text-slate-900 mt-1">${ad.title}</h3>
+                <p class="text-xs sm:text-sm text-slate-600">${ad.body || ""}</p>
+              </div>
+              ${ad.link ? `<span class="shrink-0 text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg">ดูรายละเอียด →</span>` : ""}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const grid = document.getElementById("news-grid-container");
+      const cards = items.filter(i => i.type !== "ad_hero");
+      if (grid) {
+        grid.innerHTML = cards.map(item => {
+          const isAd = item.type === "ad_card";
+          const tagCls = isAd ? "text-amber-800 bg-amber-100" : "text-emerald-700 bg-emerald-100";
+          return `
+            <div ${item.link ? `onclick="openNewsLink('${item.link.replace(/'/g, "")}')"` : ""} class="bg-white rounded-2xl overflow-hidden border ${isAd ? "border-amber-300 ring-1 ring-amber-100" : "border-slate-200"} shadow-sm ${item.link ? "cursor-pointer hover:shadow-md transition" : ""}">
+              ${item.image ? `<img src="${item.image}" class="w-full h-40 object-cover" alt="${item.title}">` : ""}
+              <div class="p-5">
+                <span class="text-xs font-bold ${tagCls} px-2.5 py-1 rounded-full">${item.tag || (isAd ? "โฆษณา / ร้านแนะนำ" : "ข่าวสารชุมชน")}</span>
+                <h3 class="font-bold text-lg mt-2 text-slate-900">${item.title}</h3>
+                <p class="text-sm text-slate-600 mt-1">${item.body || ""}</p>
+                ${item.link ? `<div class="mt-2 text-xs font-semibold text-blue-700">แตะเพื่อเปิดดู →</div>` : ""}
+              </div>
+            </div>`;
+        }).join("");
+      }
+    }
+
+    function adminLogin() {
+      const pin = document.getElementById("admin-pin-input").value;
+      const s = getAdSettings();
+      if (pin !== s.pin) {
+        alert("รหัส PIN แอดมินไม่ถูกต้องครับ");
+        return;
+      }
+      localStorage.setItem(KEYS.adminSession, "1");
+      document.getElementById("admin-pin-input").value = "";
+      renderAdminView();
+    }
+
+    function adminLogout() {
+      localStorage.removeItem(KEYS.adminSession);
+      renderAdminView();
+    }
+
+    function renderAdminView() {
+      const loggedIn = localStorage.getItem(KEYS.adminSession) === "1";
+      document.getElementById("admin-login-card").classList.toggle("hidden", loggedIn);
+      document.getElementById("admin-dashboard").classList.toggle("hidden", !loggedIn);
+      if (!loggedIn) return;
+
+      const s = getAdSettings();
+      document.getElementById("admin-setting-phone").value = s.phone || "0805657899";
+      document.getElementById("admin-setting-line-text").value = s.lineText || "";
+      document.getElementById("admin-qr-preview").innerHTML = s.lineQr
+        ? `<img src="${s.lineQr}" class="w-full h-full object-contain">`
+        : "ไม่มี QR";
+
+      const list = getNewsAds();
+      const wrap = document.getElementById("admin-items-list");
+      wrap.innerHTML = list.length === 0
+        ? `<p class="text-slate-400 text-xs">ยังไม่มีรายการ</p>`
+        : list.map(item => `
+          <div class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 ${item.active ? "bg-white" : "bg-slate-100 opacity-70"}">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.type === "news" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}">${item.type === "ad_hero" ? "แบนเนอร์บน" : (item.type === "ad_card" ? "การ์ดโฆษณา" : "ข่าวสาร")}</span>
+                <span class="font-bold text-slate-800 truncate">${item.title}</span>
+              </div>
+              <div class="text-xs text-slate-500 truncate mt-0.5">${item.body || ""} ${item.expire ? `• หมดอายุ: ${item.expire}` : ""}</div>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button onclick="toggleNewsActive('${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold ${item.active ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}">${item.active ? "ซ่อน" : "แสดง"}</button>
+              <button onclick="deleteNewsItem('${item.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">ลบ</button>
+            </div>
+          </div>
+        `).join("");
+    }
+
+    function saveAdminSettings() {
+      const s = getAdSettings();
+      s.phone = document.getElementById("admin-setting-phone").value.trim() || "0805657899";
+      s.lineText = document.getElementById("admin-setting-line-text").value.trim();
+      const newPin = document.getElementById("admin-setting-new-pin").value;
+      if (newPin && newPin.trim().length > 0) {
+        s.pin = newPin.trim();
+        document.getElementById("admin-setting-new-pin").value = "";
+      }
+      saveAdSettings(s);
+      renderNewsAndAds();
+      alert("บันทึกการตั้งค่าเรียบร้อยแล้วครับ");
+    }
+
+    function uploadLineQr(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      compressImage(file, 500, 0.8, (dataUrl) => {
+        if (!dataUrl) return;
+        const s = getAdSettings();
+        s.lineQr = dataUrl;
+        saveAdSettings(s);
+        renderAdminView();
+      });
+    }
+
+    function addNewsOrAd() {
+      const type = document.getElementById("admin-item-type").value;
+      const tag = document.getElementById("admin-item-tag").value.trim();
+      const title = document.getElementById("admin-item-title").value.trim();
+      const body = document.getElementById("admin-item-body").value.trim();
+      const link = document.getElementById("admin-item-link").value.trim();
+      const expire = document.getElementById("admin-item-expire").value;
+      const fileInput = document.getElementById("admin-item-image");
+      const file = fileInput.files && fileInput.files[0];
+
+      if (!title) return alert("กรุณากรอกหัวข้อข่าวหรือชื่อร้านโฆษณาครับ");
+
+      const finish = (imageUrl) => {
+        const list = getNewsAds();
+        list.unshift({
+          id: "item_" + Date.now(),
+          type,
+          tag,
+          title,
+          body,
+          link,
+          expire,
+          image: imageUrl || "",
+          active: true
+        });
+        saveNewsAds(list);
+        document.getElementById("admin-item-tag").value = "";
+        document.getElementById("admin-item-title").value = "";
+        document.getElementById("admin-item-body").value = "";
+        document.getElementById("admin-item-link").value = "";
+        document.getElementById("admin-item-expire").value = "";
+        fileInput.value = "";
+        renderAdminView();
+        renderNewsAndAds();
+        alert("เพิ่มรายการเรียบร้อยแล้วครับ");
+      };
+
+      if (file) {
+        compressImage(file, 800, 0.7, finish);
+      } else {
+        finish("");
+      }
+    }
+
+    function toggleNewsActive(id) {
+      const list = getNewsAds();
+      const item = list.find(x => x.id === id);
+      if (item) {
+        item.active = !item.active;
+        saveNewsAds(list);
+        renderAdminView();
+        renderNewsAndAds();
+      }
+    }
+
+    function deleteNewsItem(id) {
+      if (!confirm("ต้องการลบรายการนี้ใช่ไหม?")) return;
+      const list = getNewsAds().filter(x => x.id !== id);
+      saveNewsAds(list);
+      renderAdminView();
+      renderNewsAndAds();
+    }
+
     // ---------- INIT (เช็ก URL ?role= -> ถ้าไม่มีให้เปิด Modal เลือกบทบาททุกครั้งเมื่อเข้าแอป) ----------
     setCustomerMode("news");
     const params = new URLSearchParams(window.location.search);
     const roleParam = params.get("role");
 
-    if (roleParam === "merchant" || roleParam === "rider" || roleParam === "customer") {
+    renderNewsAndAds();
+    if (roleParam === "admin") {
+      switchRole("admin");
+    } else if (roleParam === "merchant" || roleParam === "rider" || roleParam === "customer") {
       localStorage.setItem(KEYS.savedRole, roleParam);
       applyNavVisibility(roleParam);
       switchRole(roleParam);
