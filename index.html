@@ -58,6 +58,8 @@
         <button onclick="filterCategory('เครื่องดื่ม')" id="cat-เครื่องดื่ม" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">กาแฟ & เครื่องดื่ม</button>
         <button onclick="filterCategory('ของหวาน')" id="cat-ของหวาน" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">ของหวาน/เบเกอรี</button>
         <button onclick="filterCategory('ของชำ')" id="cat-ของชำ" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">ของใช้/ของชำ</button>
+        <button onclick="filterCategory('งานช่าง')" id="cat-งานช่าง" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">งานช่าง</button>
+        <button onclick="filterCategory('งานบริการ')" id="cat-งานบริการ" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">งานบริการ</button>
       </div>
 
       <!-- Search Box (Outside Cart) -->
@@ -242,9 +244,22 @@
               </div>
             </div>
           </div>
-          <!-- Menu Images -->
-          <div class="space-y-2">
-            <label class="block text-sm font-semibold">รูปเมนูอาหาร</label>
+          <!-- Menu Management + Images -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="block text-sm font-semibold">จัดการเมนูอาหาร / บริการ & รูปภาพ</label>
+              <button onclick="openAddMenuForm()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow">+ เพิ่มเมนู</button>
+            </div>
+            <div id="merch-add-menu-form" class="hidden bg-slate-50 border border-blue-200 rounded-xl p-3.5 space-y-2.5">
+              <div class="grid sm:grid-cols-3 gap-2">
+                <input id="new-menu-name" type="text" placeholder="ชื่อเมนู / รายการบริการ" class="sm:col-span-2 border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+                <input id="new-menu-price" type="number" min="1" step="1" placeholder="ราคา (บาท)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="addShopMenu()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">บันทึกเมนูใหม่</button>
+                <button onclick="closeAddMenuForm()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">ยกเลิก</button>
+              </div>
+            </div>
             <div id="merch-menu-media-list" class="grid sm:grid-cols-2 gap-3"></div>
           </div>
         </div>
@@ -562,7 +577,7 @@
 
   <script>
     // ---------- SEED 52 SHOPS ----------
-    const CATEGORIES = ["ตามสั่ง", "ก๋วยเตี๋ยว", "เครื่องดื่ม", "ของหวาน", "ของชำ"];
+    const CATEGORIES = ["ตามสั่ง", "ก๋วยเตี๋ยว", "เครื่องดื่ม", "ของหวาน", "ของชำ", "งานช่าง", "งานบริการ"];
     const PRESET_NAMES = [
       "ข้าวผัดปูตู้แดง", "ก๋วยเตี๋ยวเรือลุงหนวด", "กาแฟโบราณซอย 2", "ปาท่องโก๋เจ้าเก่าเฉลิมไทย", "ร้านชำเจ๊หมวย",
       "ข้าวมันไก่บางปลาสร้อย", "บะหมี่เกี๊ยวหมูแดงเฮียตี๋", "ชานมไข่มุกมุมตึก", "บัวลอยไข่หวานหน้าวัด", "ผักสดตลาดเก่า"
@@ -590,7 +605,8 @@
       savedRole: "zd_saved_role_v1",
       newsAds: "zd_news_ads_v2",
       adSettings: "zd_ad_settings_v1",
-      adminSession: "zd_admin_session_v1"
+      adminSession: "zd_admin_session_v1",
+      customMenus: "zd_custom_menus_v1"
     };
 
     let currentRole = "customer";
@@ -612,6 +628,13 @@
 
     const getOrders = () => readJSON(KEYS.orders, []);
     const saveOrders = (list) => writeJSON(KEYS.orders, list);
+    const getCustomMenus = () => readJSON(KEYS.customMenus, {});
+    const saveCustomMenus = (m) => writeJSON(KEYS.customMenus, m);
+    function getShopMenus(shop) {
+      if (!shop) return [];
+      const custom = getCustomMenus()[shop.id];
+      return Array.isArray(custom) && custom.length ? custom : shop.menus;
+    }
     const getMedia = () => readJSON(KEYS.media, {});
     const saveMedia = (m) => writeJSON(KEYS.media, m);
     const getRider = () => readJSON(KEYS.riderProfile, null);
@@ -872,8 +895,9 @@
         </div>
       `;
 
+      const shopMenus = getShopMenus(shop);
       const menuList = document.getElementById("shop-menu-list");
-      menuList.innerHTML = shop.menus.map(m => {
+      menuList.innerHTML = shopMenus.map(m => {
         const mImg = media.menus?.[m.id];
         return `
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex items-center gap-4">
@@ -894,7 +918,7 @@
 
     function addToCart(menuId) {
       const shop = SHOPS.find(s => s.id === selectedShopId);
-      const item = shop.menus.find(m => m.id === menuId);
+      const item = getShopMenus(shop).find(m => m.id === menuId);
       const existing = cart.find(c => c.id === menuId);
       if (existing) existing.qty += 1;
       else cart.push({ ...item, qty: 1 });
@@ -985,7 +1009,7 @@
 
       const orders = getOrders();
       orders.unshift(newOrder);
-      saveOrders(orders);
+      saveOrdersHybrid(orders, newOrder.id);
       localStorage.setItem(KEYS.lastOrderId, orderId);
 
       speakThai(`มีออเดอร์ใหม่ รหัส ${orderId} ยอดรวม ${Math.floor(totalAmount)} บาท กรุณาตรวจสอบยอดเงินเข้าค่ะ`);
@@ -1203,7 +1227,8 @@
       bp.innerHTML = media.banner ? `<img src="${media.banner}" class="w-full h-full object-cover">` : "ยังไม่มีแบนเนอร์";
       const lp = document.getElementById("merch-logo-preview");
       lp.innerHTML = media.logo ? `<img src="${media.logo}" class="w-full h-full object-cover">` : "ไม่มีโลโก้";
-      document.getElementById("merch-menu-media-list").innerHTML = shop.menus.map(m => {
+      const shopMenus = getShopMenus(shop);
+      document.getElementById("merch-menu-media-list").innerHTML = shopMenus.map(m => {
         const img = media.menus?.[m.id];
         return `
           <div class="border rounded-xl p-3 flex items-center gap-3">
@@ -1211,7 +1236,10 @@
               ${img ? `<img src="${img}" class="w-full h-full object-cover">` : "ไม่มีรูป"}
             </div>
             <div class="min-w-0 flex-1 space-y-1">
-              <div class="text-xs font-bold truncate">${m.name}</div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-bold truncate">${m.name} <span class="text-blue-700">(${m.price} บ.)</span></div>
+                ${shopMenus.length > 1 ? `<button onclick="deleteShopMenu('${m.id}')" class="text-[10px] text-rose-600 hover:underline shrink-0">ลบ</button>` : ""}
+              </div>
               <input type="file" accept="image/*" onchange="uploadMenuMedia('${m.id}', this)" class="text-[10px] w-full">
             </div>
           </div>`;
@@ -1231,7 +1259,7 @@
       o.hasOwnRider = !!(ownRiderCb && ownRiderCb.checked);
       o.status = "verified_calling_rider";
       o.timestamps.verifiedAt = nowTime();
-      saveOrders(orders);
+      saveOrdersHybrid(orders, o.id);
       speakThai(o.hasOwnRider
         ? `ยืนยันยอดออเดอร์ ${id} เรียบร้อยค่ะ ร้านมีไรเดอร์พร้อมนำส่งอยู่แล้ว`
         : `ยืนยันยอดออเดอร์ ${id} เรียบร้อย กำลังเรียกไรเดอร์ค่ะ`);
@@ -1244,7 +1272,7 @@
       if (!o || isClosed(o.status)) return;
       o.foodReady = true;
       o.timestamps.readyAt = nowTime();
-      saveOrders(orders);
+      saveOrdersHybrid(orders, o.id);
       speakThai(`ออเดอร์ ${id} ทำเสร็จพร้อมส่งแล้วค่ะ`);
       renderMerchantView();
     }
@@ -1255,8 +1283,60 @@
       if (!o || isClosed(o.status)) return;
       o.merchantConfirmedRiderPickup = true;
       o.timestamps.merchantRiderConfirmAt = nowTime();
-      saveOrders(orders);
+      saveOrdersHybrid(orders, o.id);
       speakThai(`ร้านค้ายืนยันส่งมอบออเดอร์ ${id} ให้ไรเดอร์เรียบร้อยค่ะ`);
+      renderMerchantView();
+    }
+
+    function openAddMenuForm() {
+      const form = document.getElementById("merch-add-menu-form");
+      if (!form) return;
+      form.classList.remove("hidden");
+      const nameInput = document.getElementById("new-menu-name");
+      if (nameInput) nameInput.focus();
+    }
+
+    function closeAddMenuForm() {
+      const form = document.getElementById("merch-add-menu-form");
+      if (form) form.classList.add("hidden");
+      const n = document.getElementById("new-menu-name");
+      const p = document.getElementById("new-menu-price");
+      if (n) n.value = "";
+      if (p) p.value = "";
+    }
+
+    function addShopMenu() {
+      const shopId = localStorage.getItem(KEYS.merchantSession);
+      const shop = SHOPS.find(s => s.id === shopId);
+      if (!shop) return;
+      const name = (document.getElementById("new-menu-name")?.value || "").trim();
+      const price = Number(document.getElementById("new-menu-price")?.value || 0);
+      if (!name) return alert("กรุณากรอกชื่อเมนูหรือรายการบริการครับ");
+      if (!Number.isFinite(price) || price <= 0) return alert("กรุณากรอกราคาให้ถูกต้องครับ");
+
+      const current = getShopMenus(shop).slice();
+      const newMenu = {
+        id: `${shopId}-m${Date.now()}`,
+        name,
+        price: Math.round(price)
+      };
+      current.push(newMenu);
+      const allCustom = getCustomMenus();
+      allCustom[shopId] = current;
+      saveCustomMenus(allCustom);
+      closeAddMenuForm();
+      renderMerchantView();
+    }
+
+    function deleteShopMenu(menuId) {
+      const shopId = localStorage.getItem(KEYS.merchantSession);
+      const shop = SHOPS.find(s => s.id === shopId);
+      if (!shop) return;
+      const current = getShopMenus(shop).filter(m => m.id !== menuId);
+      if (!current.length) return alert("ต้องมีอย่างน้อย 1 เมนูครับ");
+      const allCustom = getCustomMenus();
+      allCustom[shopId] = current;
+      saveCustomMenus(allCustom);
       renderMerchantView();
     }
 
@@ -1453,7 +1533,7 @@
       o.status = "rider_accepted";
       o.rider = { id: r.id, name: r.name, phone: r.phone, type: r.type, winOrPlate: r.winOrPlate };
       o.timestamps.riderAcceptedAt = nowTime();
-      saveOrders(orders);
+      saveOrdersHybrid(orders, o.id);
       speakThai(`ไรเดอร์ ${r.name} รับงานออเดอร์ ${id} แล้วค่ะ`);
       renderRiderView();
     }
@@ -1495,7 +1575,7 @@
         o.status = "rider_picked_up";
         o.timestamps.pickedUpAt = nowTime();
         o.pickupPhotoUrl = dataUrl || "";
-        saveOrders(orders);
+        saveOrdersHybrid(orders, o.id);
         try { input.value = ""; } catch {}
         speakThai(`ไรเดอร์ถ่ายรูปและรับของออเดอร์ ${id} เรียบร้อย กำลังนำส่งค่ะ`);
         renderRiderView();
@@ -1509,7 +1589,7 @@
       o.status = "delivered";
       o.timestamps.deliveredAt = nowTime();
       o.timestamps.closedAt = nowTime();
-      saveOrders(orders);
+      saveOrdersHybrid(orders, o.id);
       speakThai(`ออเดอร์ ${id} ส่งถึงมือลูกค้าเรียบร้อย ขอบคุณค่ะ`);
       renderRiderView();
     }
@@ -1535,7 +1615,7 @@
       o.status = "failed_delivery";
       o.timestamps.closedAt = nowTime();
       o.dispute = { faultParty, reason };
-      saveOrders(orders);
+      saveOrdersHybrid(orders, o.id);
       closeDisputeModal();
       speakThai(`ออเดอร์ ${id} ถูกแจ้งปัญหาและปิดงานไม่สำเร็จค่ะ`);
       renderRiderView();
@@ -1663,19 +1743,70 @@
 
     // ---------- FIREBASE FIRESTORE CONFIG (พร้อมใส่คีย์จริงของคุณได้เลย) ----------
     const FIREBASE_CONFIG = {
-      apiKey: "",
-      authDomain: "",
-      projectId: "",
-      storageBucket: "",
-      messagingSenderId: "",
-      appId: ""
+      apiKey: "AIzaSyAl5DXlpfmJsAqGVoGur52NyOoG2YW4tfk",
+      authDomain: "zero-6b15d.firebaseapp.com",
+      projectId: "zero-6b15d",
+      storageBucket: "zero-6b15d.firebasestorage.app",
+      messagingSenderId: "393606277217",
+      appId: "1:393606277217:web:5aa5823a0c8c4df5ebe220",
+      measurementId: "G-ZWG72CNRRN"
     };
     let fbDb = null;
+    let ordersUnsubscribe = null;
+    let isApplyingRemoteOrders = false;
+
+    function syncOrderToFirestore(order) {
+      if (!fbDb || !order || !order.id) return Promise.resolve();
+      return fbDb.collection("orders").doc(order.id).set(order, { merge: true }).catch((err) => {
+        console.warn("Firestore order sync failed:", err);
+      });
+    }
+
+    function saveOrdersHybrid(list, changedOrderId = null) {
+      saveOrders(list);
+      if (!fbDb || !Array.isArray(list) || isApplyingRemoteOrders) return;
+      if (changedOrderId) {
+        const target = list.find((o) => o.id === changedOrderId);
+        if (target) {
+          syncOrderToFirestore(target);
+          return;
+        }
+      }
+      list.slice(0, 30).forEach((order) => {
+        syncOrderToFirestore(order);
+      });
+    }
+
+    function startOrdersRealtimeSync() {
+      if (!fbDb || ordersUnsubscribe) return;
+      ordersUnsubscribe = fbDb.collection("orders").onSnapshot((snap) => {
+        const remoteOrders = [];
+        snap.forEach((doc) => {
+          const data = doc.data();
+          if (data && data.id) remoteOrders.push(data);
+        });
+        if (!remoteOrders.length) return;
+        remoteOrders.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+        isApplyingRemoteOrders = true;
+        try {
+          saveOrders(remoteOrders);
+        } finally {
+          isApplyingRemoteOrders = false;
+        }
+        renderCustomerOrderTracker();
+        if (currentRole === "merchant") renderMerchantView();
+        if (currentRole === "rider") renderRiderView();
+      }, (err) => {
+        console.warn("Firestore orders listener error:", err);
+      });
+    }
+
     try {
       if (window.firebase && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
         fbDb = firebase.firestore();
         console.log("Firebase Firestore initialized.");
+        startOrdersRealtimeSync();
       }
     } catch (e) {
       console.warn("Firebase init skipped:", e);
