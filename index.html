@@ -14,6 +14,9 @@
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#1d4ed8" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
+  <!-- Firebase Compat SDK (Firestore Real-time Sync) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
@@ -669,10 +672,14 @@
       tabRider.style.display = "";
       if (btnHome) btnHome.style.display = "";
 
+      const catBarEl = document.querySelector("#view-customer > .flex.items-center.gap-2.overflow-x-auto");
+      if (catBarEl) catBarEl.style.display = "";
+
       if (savedRole === "merchant") {
-        // ร้านค้า: คงปุ่ม "หน้าหลัก" ไว้ ซ่อนเฉพาะปุ่มไรเดอร์กับลูกค้า
+        // ร้านค้า: คงปุ่ม "หน้าหลัก" ไว้ ซ่อนเฉพาะปุ่มไรเดอร์กับลูกค้า และแถบหมวดหมู่ลูกค้า
         tabRider.style.display = "none";
         tabCustomer.style.display = "none";
+        if (catBarEl) catBarEl.style.display = "none";
       } else if (savedRole === "rider") {
         // ไรเดอร์: ตัดปุ่มลูกค้าและปุ่มร้านค้าออกทั้งหมด
         tabCustomer.style.display = "none";
@@ -703,18 +710,22 @@
       if (!shopId) return;
       merchantPreviewActive = true;
       currentRole = "customer";
-      currentCustomerMode = "shop";
       ["customer", "merchant", "rider", "admin"].forEach(r => {
         const view = document.getElementById(`view-${r}`);
         if (view) view.classList.toggle("hidden", r !== "customer");
       });
       setCustomerScopeHidden(true);
-      renderCustomerOrderTracker();
-      const tracker = document.getElementById("customer-order-tracker");
-      if (tracker && tracker.classList.contains("hidden")) {
-        tracker.classList.remove("hidden");
-        tracker.innerHTML = `<div class="text-center text-sm text-slate-500 py-4">ยังไม่มีออเดอร์ล่าสุดสำหรับติดตามสถานะ</div>`;
+      openShop(shopId);
+      const shopMode = document.getElementById("customer-mode-shop");
+      if (shopMode) {
+        shopMode.classList.remove("hidden");
+        const backBtn = shopMode.querySelector("button[onclick*=\"setCustomerMode('list')\"]");
+        if (backBtn) {
+          backBtn.textContent = "← กลับหน้าจัดการร้าน";
+          backBtn.setAttribute("onclick", "merchantPreviewActive=false; setCustomerScopeHidden(false); switchRole('merchant');");
+        }
       }
+      renderCustomerOrderTracker();
       applyNavVisibility("merchant");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -1648,6 +1659,26 @@
       } else {
         window.open(trimmed.startsWith("http") ? trimmed : "https://" + trimmed, "_blank");
       }
+    }
+
+    // ---------- FIREBASE FIRESTORE CONFIG (พร้อมใส่คีย์จริงของคุณได้เลย) ----------
+    const FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+    let fbDb = null;
+    try {
+      if (window.firebase && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fbDb = firebase.firestore();
+        console.log("Firebase Firestore initialized.");
+      }
+    } catch (e) {
+      console.warn("Firebase init skipped:", e);
     }
 
     // ---------- HOME DIRECT BUTTON (NO DROPDOWN) ----------
