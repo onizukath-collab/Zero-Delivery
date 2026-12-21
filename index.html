@@ -228,9 +228,13 @@
           <div class="space-y-2 border-b pb-4">
             <label class="block text-sm font-semibold">รูปแบนเนอร์ร้าน (แนะนำแนวนอน 1200×400 px)</label>
             <div id="merch-banner-preview" class="w-full h-36 sm:h-44 rounded-xl bg-slate-100 flex items-center justify-center text-xs text-slate-400 overflow-hidden">ยังไม่มีแบนเนอร์</div>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <input type="file" accept="image/*" onchange="uploadShopMedia('banner', this)" class="text-xs">
               <button onclick="removeShopMedia('banner')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-medium">ลบรูปแบนเนอร์</button>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <input id="merch-banner-url" type="url" placeholder="หรือวาง URL รูปแบนเนอร์ (Cloudflare R2 / Firebase Storage / Cloudinary)" class="flex-1 min-w-[220px] border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white">
+              <button onclick="saveShopMediaUrl('banner')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">บันทึก URL แบนเนอร์</button>
             </div>
           </div>
           <!-- Logo -->
@@ -238,9 +242,13 @@
             <label class="block text-sm font-semibold">รูปโลโก้ร้าน (แสดงใหญ่ในหน้ารวมร้านและหน้าร้านค้า)</label>
             <div class="flex items-center gap-4">
               <div id="merch-logo-preview" class="w-24 h-24 rounded-2xl bg-slate-100 flex items-center justify-center text-xs text-slate-400 overflow-hidden border">ไม่มีโลโก้</div>
-              <div class="space-y-2">
+              <div class="space-y-2 flex-1 min-w-[220px]">
                 <input type="file" accept="image/*" onchange="uploadShopMedia('logo', this)" class="text-xs block">
-                <button onclick="removeShopMedia('logo')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-medium">ลบโลโก้</button>
+                <div class="flex flex-wrap gap-2">
+                  <input id="merch-logo-url" type="url" placeholder="หรือวาง URL โลโก้ (R2 / Storage / Cloudinary)" class="flex-1 min-w-[180px] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                  <button onclick="saveShopMediaUrl('logo')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">บันทึก URL</button>
+                  <button onclick="removeShopMedia('logo')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-medium">ลบโลโก้</button>
+                </div>
               </div>
             </div>
           </div>
@@ -255,6 +263,7 @@
                 <input id="new-menu-name" type="text" placeholder="ชื่อเมนู / รายการบริการ" class="sm:col-span-2 border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
                 <input id="new-menu-price" type="number" min="1" step="1" placeholder="ราคา (บาท)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
               </div>
+              <input id="new-menu-image-url" type="url" placeholder="URL รูปเมนู (ไม่บังคับ เช่น https://... หรือเสียบ R2 / Firebase Storage / Cloudinary)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
               <div class="flex flex-wrap gap-2">
                 <button onclick="addShopMenu()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">บันทึกเมนูใหม่</button>
                 <button onclick="closeAddMenuForm()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">ยกเลิก</button>
@@ -800,8 +809,17 @@
         setCustomerScopeHidden(false);
       }
       applyNavVisibility(savedRole);
+      if (role === "merchant") {
+        const sid = localStorage.getItem(KEYS.merchantSession);
+        if (sid) {
+          startOrdersRealtimeSync(`shop:${sid}`);
+          loadShopMenusAndMediaLazy(sid);
+        }
+        renderMerchantView();
+      } else {
+        startOrdersRealtimeSync("all");
+      }
       if (role === "customer") { renderCustomerOrderTracker(); renderNewsAndAds(); }
-      if (role === "merchant") renderMerchantView();
       if (role === "rider") renderRiderView();
       if (role === "admin") renderAdminView();
     }
@@ -860,7 +878,7 @@
         return `
           <div onclick="openShop('${s.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-400 transition p-4 flex items-center gap-4 cursor-pointer">
             <div class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-100 to-indigo-100 border border-slate-200 shadow-sm flex items-center justify-center">
-              ${logo ? `<img src="${logo}" class="w-full h-full object-cover" alt="${s.name}">` : `<span class="text-blue-700 font-extrabold text-xl">${s.id.toUpperCase()}</span>`}
+              ${logo ? `<img src="${resolveMediaUrl(logo)}" loading="lazy" class="w-full h-full object-cover" alt="${s.name}">` : `<span class="text-blue-700 font-extrabold text-xl">${s.id.toUpperCase()}</span>`}
             </div>
             <div class="min-w-0 flex-1">
               <span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">${s.category}</span>
@@ -872,20 +890,23 @@
       }).join("");
     }
 
-    function openShop(shopId) {
+    function openShop(shopId, skipRemoteFetch = false) {
       selectedShopId = shopId;
-      cart = [];
+      if (!skipRemoteFetch) {
+        cart = [];
+        loadShopMenusAndMediaLazy(shopId);
+      }
       const shop = SHOPS.find(s => s.id === shopId);
       const media = getMedia()[shopId] || {};
 
       const header = document.getElementById("shop-detail-header");
       header.innerHTML = `
         <div class="relative w-full h-40 sm:h-52 md:h-60 bg-gradient-to-r from-blue-700 to-indigo-700 overflow-hidden">
-          ${media.banner ? `<img src="${media.banner}" class="w-full h-full object-cover" alt="banner"><div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>` : ""}
+          ${media.banner ? `<img src="${resolveMediaUrl(media.banner)}" loading="lazy" class="w-full h-full object-cover" alt="banner"><div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>` : ""}
         </div>
         <div class="p-4 sm:p-5 flex items-end gap-4 -mt-12 sm:-mt-16 relative z-10">
           <div class="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 shrink-0 rounded-2xl border-4 border-white shadow-md overflow-hidden bg-white flex items-center justify-center">
-            ${media.logo ? `<img src="${media.logo}" class="w-full h-full object-cover" alt="${shop.name}">` : `<span class="text-blue-700 font-extrabold text-2xl">${shop.id.toUpperCase()}</span>`}
+            ${media.logo ? `<img src="${resolveMediaUrl(media.logo)}" loading="lazy" class="w-full h-full object-cover" alt="${shop.name}">` : `<span class="text-blue-700 font-extrabold text-2xl">${shop.id.toUpperCase()}</span>`}
           </div>
           <div class="pb-1">
             <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">${shop.id.toUpperCase()} • ${shop.category}</span>
@@ -902,7 +923,7 @@
         return `
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex items-center gap-4">
             <div class="w-28 h-28 sm:w-36 sm:h-36 shrink-0 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 text-xs">
-              ${mImg ? `<img src="${mImg}" class="w-full h-full object-cover" alt="${m.name}">` : "ไม่มีรูปเมนู"}
+              ${mImg ? `<img src="${resolveMediaUrl(mImg)}" loading="lazy" class="w-full h-full object-cover" alt="${m.name}">` : "ไม่มีรูปเมนู"}
             </div>
             <div class="flex-1 min-w-0">
               <h4 class="font-bold text-base text-slate-800">${m.name}</h4>
@@ -1085,12 +1106,15 @@
       if (!shop) return alert("ไม่พบรหัสร้าน เช่น s001 - s052");
       if (pin !== shop.pin) return alert("รหัส PIN ไม่ถูกต้อง (ค่าเริ่มต้น: 1234)");
       localStorage.setItem(KEYS.merchantSession, shop.id);
+      startOrdersRealtimeSync(`shop:${shop.id}`);
+      loadShopMenusAndMediaLazy(shop.id, true);
       speakThai(`ยินดีต้อนรับร้าน ${shop.name} เข้าสู่ระบบค่ะ`);
       renderMerchantView();
     }
 
     function merchantLogout() {
       localStorage.removeItem(KEYS.merchantSession);
+      startOrdersRealtimeSync("all");
       renderMerchantView();
     }
 
@@ -1224,23 +1248,32 @@
 
       const media = getMedia()[shopId] || {};
       const bp = document.getElementById("merch-banner-preview");
-      bp.innerHTML = media.banner ? `<img src="${media.banner}" class="w-full h-full object-cover">` : "ยังไม่มีแบนเนอร์";
+      bp.innerHTML = media.banner ? `<img src="${resolveMediaUrl(media.banner)}" loading="lazy" class="w-full h-full object-cover">` : "ยังไม่มีแบนเนอร์";
       const lp = document.getElementById("merch-logo-preview");
-      lp.innerHTML = media.logo ? `<img src="${media.logo}" class="w-full h-full object-cover">` : "ไม่มีโลโก้";
+      lp.innerHTML = media.logo ? `<img src="${resolveMediaUrl(media.logo)}" loading="lazy" class="w-full h-full object-cover">` : "ไม่มีโลโก้";
+      const bUrlIn = document.getElementById("merch-banner-url");
+      if (bUrlIn && media.banner && !media.banner.startsWith("data:")) bUrlIn.value = media.banner;
+      const lUrlIn = document.getElementById("merch-logo-url");
+      if (lUrlIn && media.logo && !media.logo.startsWith("data:")) lUrlIn.value = media.logo;
       const shopMenus = getShopMenus(shop);
       document.getElementById("merch-menu-media-list").innerHTML = shopMenus.map(m => {
         const img = media.menus?.[m.id];
+        const urlVal = img && !img.startsWith("data:") ? img.replace(/"/g, "&quot;") : "";
         return `
           <div class="border rounded-xl p-3 flex items-center gap-3">
             <div class="w-16 h-16 rounded-lg bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center text-[10px] text-slate-400">
-              ${img ? `<img src="${img}" class="w-full h-full object-cover">` : "ไม่มีรูป"}
+              ${img ? `<img src="${resolveMediaUrl(img)}" loading="lazy" class="w-full h-full object-cover">` : "ไม่มีรูป"}
             </div>
-            <div class="min-w-0 flex-1 space-y-1">
+            <div class="min-w-0 flex-1 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="text-xs font-bold truncate">${m.name} <span class="text-blue-700">(${m.price} บ.)</span></div>
                 ${shopMenus.length > 1 ? `<button onclick="deleteShopMenu('${m.id}')" class="text-[10px] text-rose-600 hover:underline shrink-0">ลบ</button>` : ""}
               </div>
               <input type="file" accept="image/*" onchange="uploadMenuMedia('${m.id}', this)" class="text-[10px] w-full">
+              <div class="flex gap-1">
+                <input id="menu-url-${m.id}" type="url" value="${urlVal}" placeholder="URL รูปเมนู (R2/Storage/Cloudinary)" class="flex-1 min-w-0 border border-slate-300 rounded-md px-2 py-1 text-[10px] bg-white">
+                <button onclick="saveMenuMediaUrl('${m.id}')" class="px-2 py-1 rounded-md bg-indigo-600 text-white text-[10px] font-bold shrink-0">บันทึก</button>
+              </div>
             </div>
           </div>`;
       }).join("");
@@ -1301,8 +1334,10 @@
       if (form) form.classList.add("hidden");
       const n = document.getElementById("new-menu-name");
       const p = document.getElementById("new-menu-price");
+      const u = document.getElementById("new-menu-image-url");
       if (n) n.value = "";
       if (p) p.value = "";
+      if (u) u.value = "";
     }
 
     function addShopMenu() {
@@ -1314,6 +1349,7 @@
       if (!name) return alert("กรุณากรอกชื่อเมนูหรือรายการบริการครับ");
       if (!Number.isFinite(price) || price <= 0) return alert("กรุณากรอกราคาให้ถูกต้องครับ");
 
+      const imageUrl = (document.getElementById("new-menu-image-url")?.value || "").trim();
       const current = getShopMenus(shop).slice();
       const newMenu = {
         id: `${shopId}-m${Date.now()}`,
@@ -1324,6 +1360,17 @@
       const allCustom = getCustomMenus();
       allCustom[shopId] = current;
       saveCustomMenus(allCustom);
+      syncMenuDocToFirestore(shopId, newMenu);
+
+      if (imageUrl) {
+        const media = getMedia();
+        if (!media[shopId]) media[shopId] = { menus: {} };
+        if (!media[shopId].menus) media[shopId].menus = {};
+        media[shopId].menus[newMenu.id] = imageUrl;
+        saveMedia(media);
+        syncShopMediaDocToFirestore(shopId, newMenu.id, imageUrl);
+      }
+
       closeAddMenuForm();
       renderMerchantView();
     }
@@ -1337,6 +1384,37 @@
       const allCustom = getCustomMenus();
       allCustom[shopId] = current;
       saveCustomMenus(allCustom);
+      deleteMenuDocFromFirestore(shopId, menuId);
+      syncShopMediaDocToFirestore(shopId, menuId, "");
+      renderMerchantView();
+    }
+
+    function saveShopMediaUrl(type) {
+      const shopId = localStorage.getItem(KEYS.merchantSession);
+      if (!shopId) return;
+      const input = document.getElementById(type === "banner" ? "merch-banner-url" : "merch-logo-url");
+      const url = (input?.value || "").trim();
+      if (!url) return alert("กรุณาวาง URL รูปภาพก่อนกดบันทึกครับ");
+      const media = getMedia();
+      if (!media[shopId]) media[shopId] = { menus: {} };
+      media[shopId][type] = url;
+      saveMedia(media);
+      syncShopMediaDocToFirestore(shopId, type, url);
+      renderMerchantView();
+    }
+
+    function saveMenuMediaUrl(menuId) {
+      const shopId = localStorage.getItem(KEYS.merchantSession);
+      if (!shopId) return;
+      const input = document.getElementById(`menu-url-${menuId}`);
+      const url = (input?.value || "").trim();
+      if (!url) return alert("กรุณาวาง URL รูปเมนูก่อนกดบันทึกครับ");
+      const media = getMedia();
+      if (!media[shopId]) media[shopId] = { menus: {} };
+      if (!media[shopId].menus) media[shopId].menus = {};
+      media[shopId].menus[menuId] = url;
+      saveMedia(media);
+      syncShopMediaDocToFirestore(shopId, menuId, url);
       renderMerchantView();
     }
 
@@ -1350,6 +1428,7 @@
         if (!media[shopId]) media[shopId] = { menus: {} };
         media[shopId][type] = dataUrl;
         saveMedia(media);
+        syncShopMediaDocToFirestore(shopId, type, dataUrl);
         renderMerchantView();
       });
     }
@@ -1358,6 +1437,7 @@
       const shopId = localStorage.getItem(KEYS.merchantSession);
       const media = getMedia();
       if (media[shopId]) { delete media[shopId][type]; saveMedia(media); }
+      syncShopMediaDocToFirestore(shopId, type, "");
       renderMerchantView();
     }
 
@@ -1372,6 +1452,7 @@
         if (!media[shopId].menus) media[shopId].menus = {};
         media[shopId].menus[menuId] = dataUrl;
         saveMedia(media);
+        syncShopMediaDocToFirestore(shopId, menuId, dataUrl);
         renderMerchantView();
       });
     }
@@ -1751,8 +1832,31 @@
       appId: "1:393606277217:web:5aa5823a0c8c4df5ebe220",
       measurementId: "G-ZWG72CNRRN"
     };
+    // ---------- EXTERNAL MEDIA CONFIG (เสียบ CDN ภายนอกได้โดยไม่ต้องแก้โครงสร้าง Firestore) ----------
+    const EXTERNAL_MEDIA_CONFIG = {
+      enabled: false, // เปลี่ยนเป็น true เมื่อต้องการแปลง path สั้นเป็น URL เต็มจาก CDN
+      provider: "cloudflare-r2", // "cloudflare-r2" | "firebase-storage" | "cloudinary" | "custom"
+      baseUrl: "" // เช่น "https://cdn.zerodelivery.th/" หรือ "https://res.cloudinary.com/<cloud>/image/upload/"
+    };
+
+    function resolveMediaUrl(rawUrl) {
+      if (!rawUrl || typeof rawUrl !== "string") return "";
+      const trimmed = rawUrl.trim();
+      if (!trimmed) return "";
+      if (trimmed.startsWith("data:") || trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+        return trimmed;
+      }
+      if (EXTERNAL_MEDIA_CONFIG.enabled && EXTERNAL_MEDIA_CONFIG.baseUrl) {
+        const base = EXTERNAL_MEDIA_CONFIG.baseUrl.replace(/\/+$/, "");
+        const rel = trimmed.replace(/^\/+/, "");
+        return `${base}/${rel}`;
+      }
+      return trimmed;
+    }
+
     let fbDb = null;
     let ordersUnsubscribe = null;
+    let ordersListenerScope = null; // null | "all" | "shop:{shopId}"
     let isApplyingRemoteOrders = false;
 
     function syncOrderToFirestore(order) {
@@ -1777,19 +1881,53 @@
       });
     }
 
-    function startOrdersRealtimeSync() {
-      if (!fbDb || ordersUnsubscribe) return;
-      ordersUnsubscribe = fbDb.collection("orders").onSnapshot((snap) => {
+    // Scoped Listener: ฝั่งร้านค้าฟังเฉพาะ where('shopId','==',shopId) ลดอ่าน Firestore
+    function startOrdersRealtimeSync(scope = null) {
+      if (!fbDb) return;
+      let targetScope = scope;
+      if (!targetScope) {
+        const savedRole = localStorage.getItem(KEYS.savedRole);
+        const merchantId = localStorage.getItem(KEYS.merchantSession);
+        if (currentRole === "merchant" && merchantId) {
+          targetScope = `shop:${merchantId}`;
+        } else if (savedRole === "merchant" && merchantId) {
+          targetScope = `shop:${merchantId}`;
+        } else {
+          targetScope = "all";
+        }
+      }
+      if (ordersUnsubscribe && ordersListenerScope === targetScope) return;
+      if (ordersUnsubscribe) {
+        try { ordersUnsubscribe(); } catch {}
+        ordersUnsubscribe = null;
+      }
+      ordersListenerScope = targetScope;
+
+      let ref = fbDb.collection("orders");
+      const isShopScope = targetScope.startsWith("shop:");
+      const scopedShopId = isShopScope ? targetScope.slice(5) : null;
+      if (scopedShopId) {
+        ref = ref.where("shopId", "==", scopedShopId);
+      }
+
+      ordersUnsubscribe = ref.onSnapshot((snap) => {
         const remoteOrders = [];
         snap.forEach((doc) => {
           const data = doc.data();
           if (data && data.id) remoteOrders.push(data);
         });
         if (!remoteOrders.length) return;
-        remoteOrders.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+
+        let merged = remoteOrders;
+        if (scopedShopId) {
+          const otherOrders = getOrders().filter((o) => o.shopId !== scopedShopId);
+          merged = remoteOrders.concat(otherOrders);
+        }
+        merged.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+
         isApplyingRemoteOrders = true;
         try {
-          saveOrders(remoteOrders);
+          saveOrders(merged);
         } finally {
           isApplyingRemoteOrders = false;
         }
@@ -1799,6 +1937,101 @@
       }, (err) => {
         console.warn("Firestore orders listener error:", err);
       });
+    }
+
+    // ---------- SCALED FIRESTORE: MENUS & SHOP MEDIA (1 เอกสาร = 1 เมนู / 1 รูป) ----------
+    // shops/{shopId}/menus/{menuId}
+    function syncMenuDocToFirestore(shopId, menu) {
+      if (!fbDb || !shopId || !menu || !menu.id) return Promise.resolve();
+      return fbDb.collection("shops").doc(shopId).collection("menus").doc(menu.id).set({
+        id: menu.id,
+        shopId,
+        name: menu.name,
+        price: menu.price,
+        updatedAt: Date.now()
+      }, { merge: true }).catch((err) => {
+        console.warn("Firestore menu sync failed:", err);
+      });
+    }
+
+    function deleteMenuDocFromFirestore(shopId, menuId) {
+      if (!fbDb || !shopId || !menuId) return Promise.resolve();
+      return fbDb.collection("shops").doc(shopId).collection("menus").doc(menuId).delete().catch((err) => {
+        console.warn("Firestore menu delete failed:", err);
+      });
+    }
+
+    // shopMedia/{shopId}_logo | shopMedia/{shopId}_banner | shopMedia/{shopId}_{menuId}
+    function syncShopMediaDocToFirestore(shopId, slotKey, imageUrl) {
+      if (!fbDb || !shopId || !slotKey) return Promise.resolve();
+      const docId = `${shopId}_${slotKey}`;
+      const ref = fbDb.collection("shopMedia").doc(docId);
+      if (!imageUrl) {
+        return ref.delete().catch((err) => console.warn("Firestore media delete failed:", err));
+      }
+      return ref.set({
+        shopId,
+        slotKey,
+        url: imageUrl,
+        provider: EXTERNAL_MEDIA_CONFIG.enabled ? EXTERNAL_MEDIA_CONFIG.provider : "firestore-inline",
+        updatedAt: Date.now()
+      }, { merge: true }).catch((err) => {
+        console.warn("Firestore media sync failed:", err);
+      });
+    }
+
+    const loadedShopDataCache = {};
+    async function loadShopMenusAndMediaLazy(shopId, forceRefresh = false) {
+      if (!fbDb || !shopId) return;
+      if (loadedShopDataCache[shopId] && !forceRefresh) return;
+      loadedShopDataCache[shopId] = true;
+
+      try {
+        const [menusSnap, mediaSnap] = await Promise.all([
+          fbDb.collection("shops").doc(shopId).collection("menus").get(),
+          fbDb.collection("shopMedia").where("shopId", "==", shopId).get()
+        ]);
+
+        let changed = false;
+        if (!menusSnap.empty) {
+          const remoteMenus = [];
+          menusSnap.forEach((doc) => {
+            const d = doc.data();
+            if (d && d.id && d.name) remoteMenus.push({ id: d.id, name: d.name, price: Number(d.price) || 0 });
+          });
+          if (remoteMenus.length) {
+            const allCustom = getCustomMenus();
+            allCustom[shopId] = remoteMenus;
+            saveCustomMenus(allCustom);
+            changed = true;
+          }
+        }
+
+        if (!mediaSnap.empty) {
+          const allMedia = getMedia();
+          if (!allMedia[shopId]) allMedia[shopId] = { menus: {} };
+          if (!allMedia[shopId].menus) allMedia[shopId].menus = {};
+          mediaSnap.forEach((doc) => {
+            const d = doc.data();
+            if (!d || !d.slotKey || !d.url) return;
+            if (d.slotKey === "banner") allMedia[shopId].banner = d.url;
+            else if (d.slotKey === "logo") allMedia[shopId].logo = d.url;
+            else allMedia[shopId].menus[d.slotKey] = d.url;
+          });
+          saveMedia(allMedia);
+          changed = true;
+        }
+
+        if (changed) {
+          if (currentRole === "customer" && currentCustomerMode === "shop" && selectedShopId === shopId) {
+            openShop(shopId, true);
+          } else if (currentRole === "merchant" && localStorage.getItem(KEYS.merchantSession) === shopId) {
+            renderMerchantView();
+          }
+        }
+      } catch (err) {
+        console.warn("Lazy load shop data failed:", err);
+      }
     }
 
     try {
