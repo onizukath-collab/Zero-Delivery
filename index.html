@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zero Delivery - ร้านได้เต็ม คนส่งได้ชัวร์</title>
+  <title>ศูนย์% - ร้านได้เต็ม คนส่งได้ชัวร์</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -24,10 +24,10 @@
   <header class="sticky top-0 z-40 bg-blue-700 text-white shadow-md">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 cursor-pointer" onclick="goHomeDirect()">
-        <div class="w-10 h-10 rounded-xl bg-white text-blue-700 font-extrabold flex items-center justify-center text-lg shadow">ZD</div>
+        <div id="app-header-logo" class="w-10 h-10 rounded-xl bg-white text-blue-700 font-extrabold flex items-center justify-center text-lg shadow overflow-hidden">ZD</div>
         <div>
-          <h1 class="font-bold text-lg leading-tight">Zero Delivery</h1>
-          <p class="text-xs text-blue-100">ร้านได้เต็ม คนส่งได้ชัวร์</p>
+          <h1 id="app-header-name" class="font-bold text-lg leading-tight">ศูนย์%</h1>
+          <p id="app-header-tagline" class="text-xs text-blue-100">ร้านได้เต็ม คนส่งได้ชัวร์</p>
         </div>
       </div>
 
@@ -52,7 +52,7 @@
       <!-- Category Pills (Single Row Horizontal Scroll) -->
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap pb-1">
         <button onclick="setCustomerMode('news')" id="cat-news" class="shrink-0 px-4 py-2 rounded-full text-sm font-semibold bg-blue-600 text-white shadow-sm">ข่าวสารชุมชน</button>
-        <button onclick="filterCategory('ทั้งหมด')" id="cat-ทั้งหมด" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">รวมร้านทั้งหมด (52)</button>
+        <button onclick="filterCategory('ทั้งหมด')" id="cat-ทั้งหมด" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">รวมร้านทั้งหมด (150+)</button>
         <button onclick="filterCategory('ตามสั่ง')" id="cat-ตามสั่ง" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">อาหารตามสั่ง</button>
         <button onclick="filterCategory('ก๋วยเตี๋ยว')" id="cat-ก๋วยเตี๋ยว" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">ก๋วยเตี๋ยว</button>
         <button onclick="filterCategory('เครื่องดื่ม')" id="cat-เครื่องดื่ม" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">กาแฟ & เครื่องดื่ม</button>
@@ -72,11 +72,11 @@
       <!-- MODE A: NEWS LANDING (No Cart, No Shops) -->
       <div id="customer-mode-news" class="space-y-4">
         <div class="bg-gradient-to-r from-blue-700 to-indigo-700 text-white rounded-2xl p-6 shadow-lg">
-          <span class="inline-block bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1 rounded-full mb-2">บางปลาสร้อย – เฉลิมไทย (52 ร้านชุมชน)</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold mb-1">Zero Delivery - ร้านได้เต็ม คนส่งได้ชัวร์</h2>
+          <span class="inline-block bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1 rounded-full mb-2">บางปลาสร้อย – เฉลิมไทย (150+ ร้านชุมชน)</span>
+          <h2 id="hero-app-title" class="text-2xl sm:text-3xl font-extrabold mb-1">ศูนย์% - ร้านได้เต็ม คนส่งได้ชัวร์</h2>
           <p class="text-blue-100 text-sm sm:text-base max-w-2xl">แพลตฟอร์มส่งของชุมชน 0% GP ไม่หักเปอร์เซ็นต์ร้านค้า ค่าส่งเหมา 5 โซน เงินค่าอาหารโอนตรงเข้าร้าน ยืนยันตัวตนไรเดอร์ครบทุกงาน</p>
           <div class="mt-4 flex flex-wrap gap-2">
-            <button onclick="filterCategory('ทั้งหมด')" class="bg-white text-blue-700 font-bold px-5 py-2.5 rounded-xl text-sm shadow hover:bg-blue-50">เลือกดูร้านค้าทั้ง 52 ร้าน →</button>
+            <button onclick="filterCategory('ทั้งหมด')" class="bg-white text-blue-700 font-bold px-5 py-2.5 rounded-xl text-sm shadow hover:bg-blue-50">เลือกดูร้านค้าทั้ง 150+ ร้าน →</button>
           </div>
         </div>
 
@@ -91,7 +91,7 @@
           <div class="text-center sm:text-left">
             <span class="text-[11px] font-bold text-amber-800 bg-amber-200 px-2.5 py-0.5 rounded-full">พื้นที่โฆษณา / ฝากร้าน</span>
             <h3 class="font-bold text-lg text-slate-900 mt-1">สนใจลงโฆษณาหรือโปรโมตร้านค้า</h3>
-            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">จ่ายคงที่ ไม่มี GP โปรโมตเมนูเด่นหรือร้านแนะนำในหน้าแรกของ Zero Delivery</p>
+            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">จ่ายคงที่ ไม่มี GP โปรโมตเมนูเด่นหรือร้านแนะนำในหน้าแรกของ ศูนย์%</p>
           </div>
           <div class="flex flex-wrap justify-center gap-2 shrink-0">
             <a id="ad-call-btn" href="tel:0805657899" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow">📞 โทร 0805657899</a>
@@ -177,7 +177,7 @@
       <div id="merchant-login-card" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
         <div class="text-center">
           <h2 class="text-xl font-bold text-slate-800">เข้าสู่ระบบร้านค้า</h2>
-          <p class="text-xs text-slate-500 mt-1">กรอก Account รหัสร้าน (เช่น s001) และรหัส PIN (1234) • จำสถานะไว้ไม่ต้องล็อกอินใหม่</p>
+          <p class="text-xs text-slate-500 mt-1">กรอก Account รหัสร้าน (เช่น s001) และรหัส PIN ที่ได้รับจากแอดมิน • จำสถานะไว้ไม่ต้องล็อกอินใหม่</p>
         </div>
         <div class="space-y-3">
           <div>
@@ -186,7 +186,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน PIN</label>
-            <input id="login-shop-pin" type="password" placeholder="PIN เริ่มต้น: 1234" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+            <input id="login-shop-pin" type="password" placeholder="กรอกรหัส PIN ร้านค้า" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
           </div>
           <button onclick="merchantLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl">เข้าสู่ระบบ</button>
         </div>
@@ -232,7 +232,7 @@
               <input type="file" accept="image/*" onchange="uploadShopMedia('banner', this)" class="text-xs">
               <button onclick="removeShopMedia('banner')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-medium">ลบรูปแบนเนอร์</button>
             </div>
-            <div class="flex flex-wrap gap-2 pt-1">
+            <div class="hidden flex-wrap gap-2 pt-1">
               <input id="merch-banner-url" type="url" placeholder="หรือวาง URL รูปแบนเนอร์ (Cloudflare R2 / Firebase Storage / Cloudinary)" class="flex-1 min-w-[220px] border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white">
               <button onclick="saveShopMediaUrl('banner')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">บันทึก URL แบนเนอร์</button>
             </div>
@@ -263,7 +263,7 @@
                 <input id="new-menu-name" type="text" placeholder="ชื่อเมนู / รายการบริการ" class="sm:col-span-2 border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
                 <input id="new-menu-price" type="number" min="1" step="1" placeholder="ราคา (บาท)" class="border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
               </div>
-              <input id="new-menu-image-url" type="url" placeholder="URL รูปเมนู (ไม่บังคับ เช่น https://... หรือเสียบ R2 / Firebase Storage / Cloudinary)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+              <input id="new-menu-image-url" type="url" placeholder="URL รูปเมนู (ไม่บังคับ เช่น https://... หรือเสียบ R2 / Firebase Storage / Cloudinary)" class="hidden w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
               <div class="flex flex-wrap gap-2">
                 <button onclick="addShopMenu()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">บันทึกเมนูใหม่</button>
                 <button onclick="closeAddMenuForm()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">ยกเลิก</button>
@@ -331,7 +331,7 @@
             </div>
             <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
               <input id="rider-policy-agree" type="checkbox" class="mt-0.5 rounded text-blue-600">
-              <span>ยอมรับกติกา Zero Delivery: ไรเดอร์ไม่จับเงินสดค่าอาหาร, <strong>ต้องถ่ายรูปบิล/ถุงก่อนออกจากร้าน</strong>, หากช้า/แวะนอกเส้นทาง/ของหาย ไรเดอร์แจ้งเหตุผลและรับผิดชอบเอง; หากร้านทำผิด/ช้าเกินจนลูกค้าไม่รับ ร้านคืนเงินลูกค้าและจ่ายค่าไรเดอร์ตามบิล</span>
+              <span>ยอมรับกติกา ศูนย์%: ไรเดอร์ไม่จับเงินสดค่าอาหาร, <strong>ต้องถ่ายรูปบิล/ถุงก่อนออกจากร้าน</strong>, หากช้า/แวะนอกเส้นทาง/ของหาย ไรเดอร์แจ้งเหตุผลและรับผิดชอบเอง; หากร้านทำผิด/ช้าเกินจนลูกค้าไม่รับ ร้านคืนเงินลูกค้าและจ่ายค่าไรเดอร์ตามบิล</span>
             </label>
             <button onclick="saveRiderProfile()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl">บันทึกข้อมูลยืนยันตัวตนไรเดอร์</button>
           </div>
@@ -398,7 +398,7 @@
         <div class="space-y-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน PIN แอดมิน</label>
-            <input id="admin-pin-input" type="password" placeholder="กรอก PIN แอดมิน (เริ่มต้น: zero ad)" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+            <input id="admin-pin-input" type="password" placeholder="กรอกรหัส PIN แอดมิน" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
           </div>
           <button onclick="adminLogin()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl">เข้าสู่ระบบจัดการ</button>
         </div>
@@ -408,7 +408,7 @@
       <div id="admin-dashboard" class="hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-bold text-slate-800">🛠️ แผงควบคุมแอดมิน Zero Delivery</h2>
+            <h2 class="text-xl font-bold text-slate-800">🛠️ แผงควบคุมแอดมิน ศูนย์%</h2>
             <p class="text-xs text-emerald-600 font-medium">● จัดการข่าวสาร โฆษณา เบอร์โทร/QR LINE และตั้ง PIN เอง</p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -436,6 +436,53 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">อัปโหลดรูป QR Code LINE</label>
               <input type="file" accept="image/*" onchange="uploadLineQr(this)" class="text-xs w-full">
+            </div>
+          </div>
+          <div class="border-t pt-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div id="admin-app-logo-preview" class="w-11 h-11 rounded-xl bg-blue-700 text-white font-extrabold flex items-center justify-center text-sm overflow-hidden border">ZD</div>
+                <div class="space-y-1">
+                  <label class="block text-xs font-semibold text-slate-700">โลโก้ไอคอนแอป (มุมซ้ายบน)</label>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <input type="file" accept="image/*" onchange="uploadAppLogo(this)" class="text-xs">
+                    <button type="button" onclick="removeAppLogo()" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-semibold">รีเซ็ตเป็น ZD</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Facebook-style Editable App Name & Size -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">✏️ แก้ไขชื่อแอป & ปรับขนาดตัวอักษร (สไตล์ Facebook)</span>
+                <button type="button" onclick="resetAppBranding()" class="text-[11px] text-rose-600 hover:underline font-semibold">คืนค่าเริ่มต้น</button>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">ชื่อแอป (มุมซ้ายบน)</label>
+                  <input id="admin-brand-name" type="text" placeholder="เช่น ศูนย์%" oninput="previewAppBranding()" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">คำโปรยใต้ชื่อแอป</label>
+                  <input id="admin-brand-tagline" type="text" placeholder="เช่น ร้านได้เต็ม คนส่งได้ชัวร์" oninput="previewAppBranding()" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                </div>
+                <div>
+                  <label class="flex items-center justify-between font-semibold text-slate-600 mb-1">
+                    <span>ขนาดชื่อแอป</span>
+                    <span id="admin-brand-name-size-label" class="text-blue-700 font-bold">18px</span>
+                  </label>
+                  <input id="admin-brand-name-size" type="range" min="14" max="36" value="18" oninput="previewAppBranding()" class="w-full accent-blue-600">
+                </div>
+                <div>
+                  <label class="flex items-center justify-between font-semibold text-slate-600 mb-1">
+                    <span>ขนาดคำโปรย</span>
+                    <span id="admin-brand-tagline-size-label" class="text-blue-700 font-bold">12px</span>
+                  </label>
+                  <input id="admin-brand-tagline-size" type="range" min="10" max="20" value="12" oninput="previewAppBranding()" class="w-full accent-blue-600">
+                </div>
+              </div>
+              <button type="button" onclick="saveAppBranding()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow">บันทึกชื่อ & ขนาดแอป (ซิงก์ทุกเครื่อง)</button>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-3">
@@ -484,6 +531,36 @@
           <button onclick="addNewsOrAd()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow">+ เพิ่มรายการขึ้นหน้าเว็บ</button>
         </div>
 
+        <!-- 2.5 Auth & Shop PIN Management (Firestore SHA-256) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-base text-slate-800">🔐 จัดการรหัส PIN ร้านค้า & แอดมิน (Firestore SHA-256)</h3>
+              <p class="text-xs text-slate-500">บันทึกรหัสผ่านแบบเข้ารหัส SHA-256 ลง <code>shopAuth/{shopId}</code> และ <code>appSettings/adminAuth</code> โดยตรง</p>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4 text-sm">
+            <!-- Shop PIN -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+              <div class="font-bold text-xs text-slate-700">ตั้ง / เปลี่ยนรหัส PIN ร้านค้า</div>
+              <input id="admin-auth-shop-id" type="text" placeholder="รหัสร้าน เช่น s001" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+              <input id="admin-auth-shop-pin" type="password" placeholder="รหัส PIN ใหม่สำหรับร้านนี้" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+              <button onclick="adminSetShopPin()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg text-xs">บันทึกรหัส PIN ร้านค้าลง Firestore</button>
+              <div id="admin-auth-shop-msg" class="text-[11px] text-emerald-700 hidden"></div>
+            </div>
+
+            <!-- Admin PIN (Firestore) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+              <div class="font-bold text-xs text-slate-700">ตั้ง / เปลี่ยนรหัส PIN แอดมิน (บน Firestore)</div>
+              <input id="admin-auth-new-pin" type="password" placeholder="รหัส PIN แอดมินใหม่" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+              <input id="admin-auth-new-pin-confirm" type="password" placeholder="ยืนยันรหัส PIN แอดมินใหม่" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+              <button onclick="adminSetAdminPinFirestore()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 rounded-lg text-xs">อัปเดต PIN แอดมินลง Firestore</button>
+              <div id="admin-auth-admin-msg" class="text-[11px] text-emerald-700 hidden"></div>
+            </div>
+          </div>
+        </div>
+
         <!-- Existing List -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
           <h3 class="font-bold text-base text-slate-800">3. รายการข่าวสารและโฆษณาทั้งหมด</h3>
@@ -502,6 +579,11 @@
       <div class="w-44 h-44 mx-auto bg-slate-100 border-2 border-dashed border-blue-400 rounded-2xl flex flex-col items-center justify-center text-blue-700 font-bold">
         <span class="text-xs text-slate-500 mb-1">QR PromptPay (จำลอง)</span>
         <span id="qr-amount-text" class="text-2xl font-extrabold"></span>
+      </div>
+      <div class="text-left bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+        <label class="block text-xs font-semibold text-slate-700">แนบสลิปโอนเงิน (แนะนำเพื่อให้ร้านตรวจไว)</label>
+        <input id="qr-slip-input" type="file" accept="image/*" onchange="uploadOrderSlip(this)" class="text-xs w-full">
+        <p id="qr-slip-status" class="text-[11px] text-emerald-700 hidden">✓ แนบสลิปเรียบร้อยแล้ว</p>
       </div>
       <p class="text-xs text-slate-600">ยอดนี้รวมค่าสินค้า + ค่าส่งแล้ว (0% GP ร้านได้เต็ม คนส่งได้ชัวร์) กรุณารอร้านค้ายืนยันยอดเงินเข้า</p>
       <button onclick="closeQrModal()" class="w-full bg-blue-600 text-white font-bold py-2.5 rounded-xl">ไปหน้าติดตามสถานะ</button>
@@ -552,7 +634,7 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-700 text-white font-extrabold flex items-center justify-center text-2xl shadow">ZD</div>
       <div>
-        <h2 class="text-xl font-extrabold text-slate-900">ยินดีต้อนรับสู่ Zero Delivery</h2>
+        <h2 class="text-xl font-extrabold text-slate-900">ยินดีต้อนรับสู่ ศูนย์%</h2>
         <p class="text-xs text-slate-500 mt-1">เลือกประเภทการใช้งานสำหรับเครื่องนี้ (เปลี่ยนทีหลังได้)</p>
       </div>
       <div class="space-y-2.5">
@@ -570,7 +652,7 @@
   </div>
 
   <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-8 space-y-2">
-    <div>Zero Delivery - ร้านได้เต็ม คนส่งได้ชัวร์ • บางปลาสร้อย–เฉลิมไทย ชลบุรี (MVP localStorage Sync)</div>
+    <div>ศูนย์% - ร้านได้เต็ม คนส่งได้ชัวร์ • บางปลาสร้อย–เฉลิมไทย ชลบุรี (MVP localStorage Sync)</div>
     <div class="flex flex-wrap items-center justify-center gap-2">
       <button onclick="resetSavedRole()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold hover:bg-slate-200">
         เปลี่ยนประเภทผู้ใช้
@@ -591,7 +673,8 @@
       "ข้าวผัดปูตู้แดง", "ก๋วยเตี๋ยวเรือลุงหนวด", "กาแฟโบราณซอย 2", "ปาท่องโก๋เจ้าเก่าเฉลิมไทย", "ร้านชำเจ๊หมวย",
       "ข้าวมันไก่บางปลาสร้อย", "บะหมี่เกี๊ยวหมูแดงเฮียตี๋", "ชานมไข่มุกมุมตึก", "บัวลอยไข่หวานหน้าวัด", "ผักสดตลาดเก่า"
     ];
-    const SHOPS = Array.from({ length: 52 }, (_, i) => {
+    const TOTAL_SHOPS_TARGET = 150;
+    const SHOPS = Array.from({ length: TOTAL_SHOPS_TARGET }, (_, i) => {
       const num = String(i + 1).padStart(3, "0");
       const id = "s" + num;
       const cat = CATEGORIES[i % CATEGORIES.length];
@@ -600,7 +683,7 @@
         { id: `${id}-m1`, name: cat === "เครื่องดื่ม" ? "อเมริกาโน่เย็น" : (cat === "ของหวาน" ? "ขนมหวานรวมมิตร" : "เมนูเด็ดประจำร้าน จานใหญ่"), price: 50 + (i % 4) * 10 },
         { id: `${id}-m2`, name: cat === "เครื่องดื่ม" ? "ชาไทยเข้มข้น" : (cat === "ของชำ" ? "ชุดของใช้ประจำวัน" : "เมนูพิเศษเพิ่มเครื่อง"), price: 65 + (i % 3) * 10 }
       ];
-      return { id, name, category: cat, pin: "1234", soi: `ซอยบางปลาสร้อย ${(i % 12) + 1}`, phone: `081-000-${String(1000 + i)}`, menus };
+      return { id, name, category: cat, soi: `ซอยบางปลาสร้อย ${(i % 12) + 1}`, phone: `081-000-${String(1000 + i)}`, menus };
     });
 
     // ---------- STATE & STORAGE KEYS ----------
@@ -1042,15 +1125,57 @@
       document.getElementById("qr-modal").classList.remove("hidden");
     }
 
+
+    function uploadOrderSlip(input) {
+      const file = input && input.files && input.files[0];
+      const lastId = localStorage.getItem(KEYS.lastOrderId);
+      if (!file || !lastId) return;
+      compressImage(file, 700, 0.7, async (dataUrl) => {
+        if (!dataUrl) return;
+        const finalUrl = await uploadDataUrlToR2IfEnabled(dataUrl, `orders/${lastId}/slip-${Date.now()}.jpg`);
+        const orders = getOrders();
+        const o = orders.find(x => x.id === lastId);
+        if (!o) return;
+        o.slipPhotoUrl = finalUrl;
+        saveOrders(orders);
+        patchOrderInFirestore(o.id, { slipPhotoUrl: o.slipPhotoUrl });
+        const st = document.getElementById("qr-slip-status");
+        if (st) st.classList.remove("hidden");
+      });
+    }
+
     function closeQrModal() {
       document.getElementById("qr-modal").classList.add("hidden");
       setCustomerMode("list");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    async function lookupOrderById(rawId) {
+      const cleanId = String(rawId || "").trim().toUpperCase();
+      if (!cleanId) return alert("กรุณากรอกรหัสออเดอร์ เช่น ORD-12345");
+      const orders = getOrders();
+      let found = orders.find(o => String(o.id).toUpperCase() === cleanId);
+      if (!found && fbDb) {
+        try {
+          const doc = await fbDb.collection("orders").doc(cleanId).get();
+          if (doc.exists && doc.data()?.id) {
+            found = doc.data();
+            orders.unshift(found);
+            saveOrders(orders);
+          }
+        } catch (err) {
+          console.warn("Lookup order error:", err);
+        }
+      }
+      if (!found) return alert("ไม่พบออเดอร์รหัส " + cleanId);
+      localStorage.setItem(KEYS.lastOrderId, found.id);
+      renderCustomerOrderTracker();
+    }
+
     // Customer Order Tracker (NO rider face photo)
     function renderCustomerOrderTracker() {
       const box = document.getElementById("customer-order-tracker");
+      if (!box) return;
       // ไม่แสดงกล่องติดตามออเดอร์ในหน้าหลัก (news) — แสดงเฉพาะในหน้าเพจลูกค้า (list/shop)
       if (currentCustomerMode === "news") {
         box.classList.add("hidden");
@@ -1058,9 +1183,28 @@
       }
       const lastId = localStorage.getItem(KEYS.lastOrderId);
       const order = getOrders().find(o => o.id === lastId);
-      if (!order) { box.classList.add("hidden"); return; }
+
+      const lookupBarHtml = `
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <input id="track-order-input" type="text" value="${lastId ? lastId : ""}" placeholder="กรอกรหัสออเดอร์ เช่น ORD-12345"
+            class="flex-1 min-w-[180px] border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <button onclick="lookupOrderById(document.getElementById('track-order-input').value)"
+            class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">ค้นหาบิล</button>
+        </div>`;
 
       box.classList.remove("hidden");
+      if (!order) {
+        box.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-bold text-sm sm:text-base text-blue-800">ติดตามสถานะออเดอร์</h3>
+            <span class="text-[11px] text-slate-500">ยังไม่มีบิลล่าสุดในเครื่องนี้</span>
+          </div>
+          <p class="text-xs text-slate-600">เมื่อสั่งซื้อเสร็จ ระบบจะแสดงสถานะและข้อมูลไรเดอร์ที่นี่ หรือกรอกรหัส ORD-xxxxx เพื่อเช็กบิลได้ทันที</p>
+          ${lookupBarHtml}
+        `;
+        return;
+      }
+
       const riderInfo = order.rider ? `
         <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs space-y-0.5">
           <div class="font-bold text-blue-800">✅ ไรเดอร์รับงานแล้ว (ผ่านการยืนยันตัวตน) ${order.timestamps?.riderAcceptedAt ? `• เวลา ${order.timestamps.riderAcceptedAt}` : ""}</div>
@@ -1084,7 +1228,7 @@
           <h3 class="font-bold text-base text-blue-800">ติดตามสถานะออเดอร์ล่าสุด</h3>
           <span class="text-xs font-mono font-bold text-slate-600">${order.id} • ${order.shopId.toUpperCase()}</span>
         </div>
-        <div class="text-sm font-semibold text-slate-800">${order.shopName} — ยอดโอนรวม ${order.totalAmount.toFixed(2)} บ.</div>
+        <div class="text-sm font-semibold text-slate-800">${order.shopName} — ยอดโอนรวม ${Number(order.totalAmount || 0).toFixed(2)} บ.</div>
         <div class="flex flex-wrap gap-2 items-center">
           <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${STATUS_LABEL[order.status] || order.status}</span>
           ${order.hasOwnRider ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">ร้านมีไรเดอร์พร้อมส่ง</span>` : ""}
@@ -1093,18 +1237,49 @@
         </div>
         ${pickupPhotoBlock}
         ${riderInfo}
+        ${lookupBarHtml}
       `;
     }
 
     // ---------- MERCHANT UI ----------
-    function merchantLogin() {
+    async function hashPinSha256(pin) {
+      const data = new TextEncoder().encode(String(pin || "").trim());
+      const buf = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function merchantLogin() {
       const rawId = document.getElementById("login-shop-id").value.trim().toLowerCase();
       const pin = document.getElementById("login-shop-pin").value.trim();
       const match = rawId.match(/s\d{3}/);
       const shopId = match ? match[0] : rawId;
       const shop = SHOPS.find(s => s.id === shopId);
-      if (!shop) return alert("ไม่พบรหัสร้าน เช่น s001 - s052");
-      if (pin !== shop.pin) return alert("รหัส PIN ไม่ถูกต้อง (ค่าเริ่มต้น: 1234)");
+      if (!shop) return alert("ไม่พบรหัสร้าน เช่น s001 - s150");
+      if (!pin) return alert("กรุณากรอกรหัส PIN ร้านค้า");
+
+      let ok = false;
+      if (fbDb) {
+        try {
+          const authDoc = await fbDb.collection("shopAuth").doc(shop.id).get();
+          if (authDoc.exists) {
+            const d = authDoc.data();
+            const pinHash = await hashPinSha256(pin);
+            ok = (d.pinHash && d.pinHash === pinHash) || (d.pin && d.pin === pin);
+          } else {
+            alert("ร้านนี้ยังไม่ได้ตั้งรหัสผ่านในระบบ Firestore (shopAuth/" + shop.id + ") กรุณาติดต่อแอดมิน");
+            return;
+          }
+        } catch (err) {
+          console.warn("shopAuth verify error:", err);
+          alert("ไม่สามารถตรวจสอบรหัสผ่านได้ในขณะนี้ กรุณาลองใหม่");
+          return;
+        }
+      } else {
+        alert("ยังไม่ได้เชื่อมต่อ Firebase Firestore ไม่สามารถตรวจสอบสิทธิ์ได้");
+        return;
+      }
+
+      if (!ok) return alert("รหัส PIN ไม่ถูกต้อง กรุณาตรวจสอบกับแอดมิน");
       localStorage.setItem(KEYS.merchantSession, shop.id);
       startOrdersRealtimeSync(`shop:${shop.id}`);
       loadShopMenusAndMediaLazy(shop.id, true);
@@ -1270,7 +1445,7 @@
                 ${shopMenus.length > 1 ? `<button onclick="deleteShopMenu('${m.id}')" class="text-[10px] text-rose-600 hover:underline shrink-0">ลบ</button>` : ""}
               </div>
               <input type="file" accept="image/*" onchange="uploadMenuMedia('${m.id}', this)" class="text-[10px] w-full">
-              <div class="flex gap-1">
+              <div class="hidden gap-1">
                 <input id="menu-url-${m.id}" type="url" value="${urlVal}" placeholder="URL รูปเมนู (R2/Storage/Cloudinary)" class="flex-1 min-w-0 border border-slate-300 rounded-md px-2 py-1 text-[10px] bg-white">
                 <button onclick="saveMenuMediaUrl('${m.id}')" class="px-2 py-1 rounded-md bg-indigo-600 text-white text-[10px] font-bold shrink-0">บันทึก</button>
               </div>
@@ -1292,7 +1467,12 @@
       o.hasOwnRider = !!(ownRiderCb && ownRiderCb.checked);
       o.status = "verified_calling_rider";
       o.timestamps.verifiedAt = nowTime();
-      saveOrdersHybrid(orders, o.id);
+      saveOrders(orders);
+      patchOrderInFirestore(o.id, {
+        hasOwnRider: o.hasOwnRider,
+        status: o.status,
+        "timestamps.verifiedAt": o.timestamps.verifiedAt
+      });
       speakThai(o.hasOwnRider
         ? `ยืนยันยอดออเดอร์ ${id} เรียบร้อยค่ะ ร้านมีไรเดอร์พร้อมนำส่งอยู่แล้ว`
         : `ยืนยันยอดออเดอร์ ${id} เรียบร้อย กำลังเรียกไรเดอร์ค่ะ`);
@@ -1305,7 +1485,11 @@
       if (!o || isClosed(o.status)) return;
       o.foodReady = true;
       o.timestamps.readyAt = nowTime();
-      saveOrdersHybrid(orders, o.id);
+      saveOrders(orders);
+      patchOrderInFirestore(o.id, {
+        foodReady: true,
+        "timestamps.readyAt": o.timestamps.readyAt
+      });
       speakThai(`ออเดอร์ ${id} ทำเสร็จพร้อมส่งแล้วค่ะ`);
       renderMerchantView();
     }
@@ -1316,7 +1500,11 @@
       if (!o || isClosed(o.status)) return;
       o.merchantConfirmedRiderPickup = true;
       o.timestamps.merchantRiderConfirmAt = nowTime();
-      saveOrdersHybrid(orders, o.id);
+      saveOrders(orders);
+      patchOrderInFirestore(o.id, {
+        merchantConfirmedRiderPickup: true,
+        "timestamps.merchantRiderConfirmAt": o.timestamps.merchantRiderConfirmAt
+      });
       speakThai(`ร้านค้ายืนยันส่งมอบออเดอร์ ${id} ให้ไรเดอร์เรียบร้อยค่ะ`);
       renderMerchantView();
     }
@@ -1422,13 +1610,14 @@
       const file = input.files[0];
       if (!file) return;
       const shopId = localStorage.getItem(KEYS.merchantSession);
-      compressImage(file, 800, 0.65, (dataUrl) => {
+      compressImage(file, 800, 0.65, async (dataUrl) => {
         if (!dataUrl) return;
+        const finalUrl = await uploadDataUrlToR2IfEnabled(dataUrl, `shops/${shopId}/${type}-${Date.now()}.jpg`);
         const media = getMedia();
         if (!media[shopId]) media[shopId] = { menus: {} };
-        media[shopId][type] = dataUrl;
+        media[shopId][type] = finalUrl;
         saveMedia(media);
-        syncShopMediaDocToFirestore(shopId, type, dataUrl);
+        syncShopMediaDocToFirestore(shopId, type, finalUrl);
         renderMerchantView();
       });
     }
@@ -1445,14 +1634,15 @@
       const file = input.files[0];
       if (!file) return;
       const shopId = localStorage.getItem(KEYS.merchantSession);
-      compressImage(file, 600, 0.6, (dataUrl) => {
+      compressImage(file, 600, 0.6, async (dataUrl) => {
         if (!dataUrl) return;
+        const finalUrl = await uploadDataUrlToR2IfEnabled(dataUrl, `shops/${shopId}/menus/${menuId}-${Date.now()}.jpg`);
         const media = getMedia();
         if (!media[shopId]) media[shopId] = { menus: {} };
         if (!media[shopId].menus) media[shopId].menus = {};
-        media[shopId].menus[menuId] = dataUrl;
+        media[shopId].menus[menuId] = finalUrl;
         saveMedia(media);
-        syncShopMediaDocToFirestore(shopId, menuId, dataUrl);
+        syncShopMediaDocToFirestore(shopId, menuId, finalUrl);
         renderMerchantView();
       });
     }
@@ -1476,7 +1666,7 @@
       const winOrPlate = document.getElementById("rider-plate").value.trim();
       const agree = document.getElementById("rider-policy-agree").checked;
       if (!name || !phone || !winOrPlate) return alert("กรุณากรอกชื่อ เบอร์โทร และเลขเสื้อวิน/ทะเบียนรถให้ครบ");
-      if (!agree) return alert("กรุณากดยอมรับกติกา Zero Delivery ก่อนบันทึก");
+      if (!agree) return alert("กรุณากดยอมรับกติกา ศูนย์% ก่อนบันทึก");
 
       const prev = getRider();
       const profile = {
@@ -1614,7 +1804,12 @@
       o.status = "rider_accepted";
       o.rider = { id: r.id, name: r.name, phone: r.phone, type: r.type, winOrPlate: r.winOrPlate };
       o.timestamps.riderAcceptedAt = nowTime();
-      saveOrdersHybrid(orders, o.id);
+      saveOrders(orders);
+      patchOrderInFirestore(o.id, {
+        status: o.status,
+        rider: o.rider,
+        "timestamps.riderAcceptedAt": o.timestamps.riderAcceptedAt
+      });
       speakThai(`ไรเดอร์ ${r.name} รับงานออเดอร์ ${id} แล้วค่ะ`);
       renderRiderView();
     }
@@ -1649,14 +1844,20 @@
         alert("กรุณาถ่ายรูปบิลหรือถุงสินค้าก่อนยืนยันรับของครับ");
         return;
       }
-      compressImage(file, 600, 0.6, (dataUrl) => {
+      compressImage(file, 600, 0.6, async (dataUrl) => {
         const orders = getOrders();
         const o = orders.find(x => x.id === id);
         if (!o) return;
+        const finalUrl = dataUrl ? await uploadDataUrlToR2IfEnabled(dataUrl, `orders/${id}/pickup-${Date.now()}.jpg`) : "";
         o.status = "rider_picked_up";
         o.timestamps.pickedUpAt = nowTime();
-        o.pickupPhotoUrl = dataUrl || "";
-        saveOrdersHybrid(orders, o.id);
+        o.pickupPhotoUrl = finalUrl;
+        saveOrders(orders);
+        patchOrderInFirestore(o.id, {
+          status: o.status,
+          pickupPhotoUrl: o.pickupPhotoUrl,
+          "timestamps.pickedUpAt": o.timestamps.pickedUpAt
+        });
         try { input.value = ""; } catch {}
         speakThai(`ไรเดอร์ถ่ายรูปและรับของออเดอร์ ${id} เรียบร้อย กำลังนำส่งค่ะ`);
         renderRiderView();
@@ -1670,7 +1871,12 @@
       o.status = "delivered";
       o.timestamps.deliveredAt = nowTime();
       o.timestamps.closedAt = nowTime();
-      saveOrdersHybrid(orders, o.id);
+      saveOrders(orders);
+      patchOrderInFirestore(o.id, {
+        status: o.status,
+        "timestamps.deliveredAt": o.timestamps.deliveredAt,
+        "timestamps.closedAt": o.timestamps.closedAt
+      });
       speakThai(`ออเดอร์ ${id} ส่งถึงมือลูกค้าเรียบร้อย ขอบคุณค่ะ`);
       renderRiderView();
     }
@@ -1696,7 +1902,12 @@
       o.status = "failed_delivery";
       o.timestamps.closedAt = nowTime();
       o.dispute = { faultParty, reason };
-      saveOrdersHybrid(orders, o.id);
+      saveOrders(orders);
+      patchOrderInFirestore(o.id, {
+        status: o.status,
+        dispute: o.dispute,
+        "timestamps.closedAt": o.timestamps.closedAt
+      });
       closeDisputeModal();
       speakThai(`ออเดอร์ ${id} ถูกแจ้งปัญหาและปิดงานไม่สำเร็จค่ะ`);
       renderRiderView();
@@ -1717,7 +1928,7 @@
         type: "ad_hero",
         tag: "โฆษณาเด่น • ร้านแนะนำ",
         title: "ข้าวผัดปูตู้แดง (s001) — ผัดร้อนๆ เนื้อปูแน่นๆ!",
-        body: "โปรพิเศษสั่งผ่าน Zero Delivery แถมน้ำซุปฟรีทุกกล่อง ส่งตรงบางปลาสร้อย–เฉลิมไทย ไม่มีบวกเพิ่ม 0% GP",
+        body: "โปรพิเศษสั่งผ่าน ศูนย์% แถมน้ำซุปฟรีทุกกล่อง ส่งตรงบางปลาสร้อย–เฉลิมไทย ไม่มีบวกเพิ่ม 0% GP",
         link: "s001",
         expire: "",
         image: "",
@@ -1781,7 +1992,7 @@
     ];
 
     const getAdSettings = () => readJSON(KEYS.adSettings, {
-      pin: "zero ad",
+      pin: "",
       phone: "0805657899",
       lineText: "",
       lineQr: ""
@@ -1863,6 +2074,14 @@
       if (!fbDb || !order || !order.id) return Promise.resolve();
       return fbDb.collection("orders").doc(order.id).set(order, { merge: true }).catch((err) => {
         console.warn("Firestore order sync failed:", err);
+      });
+    }
+
+    // อัปเดตเฉพาะฟิลด์ที่เปลี่ยน (ลดขนาดข้อมูลที่เขียนและไม่เขียนทับรูป/ข้อมูลอื่น)
+    function patchOrderInFirestore(orderId, fields) {
+      if (!fbDb || !orderId || !fields || isApplyingRemoteOrders) return Promise.resolve();
+      return fbDb.collection("orders").doc(orderId).update(fields).catch((err) => {
+        console.warn("Firestore order patch failed:", err);
       });
     }
 
@@ -2108,10 +2327,33 @@
       }
     }
 
-    function adminLogin() {
-      const pin = document.getElementById("admin-pin-input").value;
-      const s = getAdSettings();
-      if (pin !== s.pin) {
+    async function adminLogin() {
+      const pin = (document.getElementById("admin-pin-input").value || "").trim();
+      if (!pin) return alert("กรุณากรอกรหัส PIN แอดมินครับ");
+
+      let ok = false;
+      if (fbDb) {
+        try {
+          const authDoc = await fbDb.collection("appSettings").doc("adminAuth").get();
+          if (authDoc.exists) {
+            const d = authDoc.data();
+            const pinHash = await hashPinSha256(pin);
+            ok = (d.pinHash && d.pinHash === pinHash) || (d.pin && d.pin === pin);
+          } else {
+            alert("ยังไม่ได้ตั้งรหัสแอดมินใน Firestore (appSettings/adminAuth)");
+            return;
+          }
+        } catch (err) {
+          console.warn("adminAuth verify error:", err);
+          alert("ไม่สามารถตรวจสอบรหัสผ่านแอดมินได้ในขณะนี้");
+          return;
+        }
+      } else {
+        const s = getAdSettings();
+        ok = !!s.pin && pin === s.pin;
+      }
+
+      if (!ok) {
         alert("รหัส PIN แอดมินไม่ถูกต้องครับ");
         return;
       }
@@ -2123,6 +2365,66 @@
     function adminLogout() {
       localStorage.removeItem(KEYS.adminSession);
       renderAdminView();
+    }
+
+    async function adminSetShopPin() {
+      const rawId = (document.getElementById("admin-auth-shop-id").value || "").trim().toLowerCase();
+      const pin = (document.getElementById("admin-auth-shop-pin").value || "").trim();
+      const msg = document.getElementById("admin-auth-shop-msg");
+      const match = rawId.match(/s\d{3}/);
+      const shopId = match ? match[0] : rawId;
+      if (!shopId || !SHOPS.find(s => s.id === shopId)) {
+        return alert("กรุณากรอกรหัสร้านให้ถูกต้อง เช่น s001 - s150");
+      }
+      if (!pin || pin.length < 4) {
+        return alert("กรุณาตั้งรหัส PIN อย่างน้อย 4 ตัวอักษรครับ");
+      }
+      if (!fbDb) return alert("ยังไม่ได้เชื่อมต่อ Firebase Firestore");
+      try {
+        const pinHash = await hashPinSha256(pin);
+        await fbDb.collection("shopAuth").doc(shopId).set({
+          shopId,
+          pinHash,
+          updatedAt: Date.now()
+        }, { merge: true });
+        document.getElementById("admin-auth-shop-pin").value = "";
+        if (msg) {
+          msg.textContent = `✓ บันทึก PIN (SHA-256) สำหรับร้าน ${shopId.toUpperCase()} สำเร็จแล้ว`;
+          msg.classList.remove("hidden");
+        }
+      } catch (err) {
+        console.warn("adminSetShopPin error:", err);
+        alert("บันทึกไม่สำเร็จ: " + (err.message || err));
+      }
+    }
+
+    async function adminSetAdminPinFirestore() {
+      const pin1 = (document.getElementById("admin-auth-new-pin").value || "").trim();
+      const pin2 = (document.getElementById("admin-auth-new-pin-confirm").value || "").trim();
+      const msg = document.getElementById("admin-auth-admin-msg");
+      if (!pin1 || pin1.length < 4) {
+        return alert("กรุณาตั้งรหัส PIN แอดมินอย่างน้อย 4 ตัวอักษรครับ");
+      }
+      if (pin1 !== pin2) {
+        return alert("รหัส PIN ทั้งสองช่องไม่ตรงกันครับ");
+      }
+      if (!fbDb) return alert("ยังไม่ได้เชื่อมต่อ Firebase Firestore");
+      try {
+        const pinHash = await hashPinSha256(pin1);
+        await fbDb.collection("appSettings").doc("adminAuth").set({
+          pinHash,
+          updatedAt: Date.now()
+        }, { merge: true });
+        document.getElementById("admin-auth-new-pin").value = "";
+        document.getElementById("admin-auth-new-pin-confirm").value = "";
+        if (msg) {
+          msg.textContent = "✓ อัปเดตรหัส PIN แอดมิน (SHA-256) บน Firestore สำเร็จแล้ว";
+          msg.classList.remove("hidden");
+        }
+      } catch (err) {
+        console.warn("adminSetAdminPinFirestore error:", err);
+        alert("อัปเดตไม่สำเร็จ: " + (err.message || err));
+      }
     }
 
     function renderAdminView() {
@@ -2270,6 +2572,220 @@
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       });
     }
+
+    // ---------- CLOUDFLARE R2 UPLOAD HOOK (เปิดใช้เมื่อตั้งค่า endpoint Worker แล้ว) ----------
+    const R2_UPLOAD_CONFIG = {
+      enabled: false,
+      endpoint: "", // เช่น "https://zero-r2-upload.<subdomain>.workers.dev"
+      publicBaseUrl: "" // เช่น "https://cdn.zerodelivery.th"
+    };
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(",");
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+      const binary = atob(parts[1]);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    }
+
+    async function uploadDataUrlToR2IfEnabled(dataUrl, objectPath) {
+      if (!R2_UPLOAD_CONFIG.enabled || !R2_UPLOAD_CONFIG.endpoint || !dataUrl || !dataUrl.startsWith("data:")) {
+        return dataUrl;
+      }
+      try {
+        const fd = new FormData();
+        fd.append("file", dataUrlToBlob(dataUrl), objectPath.split("/").pop() || "upload.jpg");
+        fd.append("path", objectPath);
+        const res = await fetch(R2_UPLOAD_CONFIG.endpoint, { method: "POST", body: fd });
+        if (!res.ok) throw new Error("R2 upload HTTP " + res.status);
+        const json = await res.json();
+        if (json && json.url) return json.url;
+        if (R2_UPLOAD_CONFIG.publicBaseUrl) {
+          return `${R2_UPLOAD_CONFIG.publicBaseUrl.replace(/\/+$/, "")}/${objectPath.replace(/^\/+/, "")}`;
+        }
+      } catch (err) {
+        console.warn("R2 upload fallback to inline media:", err);
+      }
+      return dataUrl;
+    }
+
+    // ---------- APP HEADER LOGO (Admin Upload + Firestore Sync) ----------
+    const APP_LOGO_KEY = "zd_app_logo_v1";
+
+    function applyAppLogo(url) {
+      const headerLogo = document.getElementById("app-header-logo");
+      const adminPreview = document.getElementById("admin-app-logo-preview");
+      const safeUrl = resolveMediaUrl(url || "");
+      const contentHtml = safeUrl
+        ? `<img src="${safeUrl}" alt="App Logo" class="w-full h-full object-cover">`
+        : "ZD";
+      if (headerLogo) headerLogo.innerHTML = contentHtml;
+      if (adminPreview) adminPreview.innerHTML = contentHtml;
+    }
+
+    function uploadAppLogo(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      compressImage(file, 256, 0.8, async (dataUrl) => {
+        if (!dataUrl) return;
+        const finalUrl = await uploadDataUrlToR2IfEnabled(dataUrl, `branding/app-logo-${Date.now()}.jpg`);
+        localStorage.setItem(APP_LOGO_KEY, finalUrl);
+        applyAppLogo(finalUrl);
+        if (fbDb) {
+          fbDb.collection("appSettings").doc("branding").set({ logoUrl: finalUrl }, { merge: true }).catch((err) => {
+            console.warn("App logo sync failed:", err);
+          });
+        }
+      });
+    }
+
+    function removeAppLogo() {
+      localStorage.removeItem(APP_LOGO_KEY);
+      applyAppLogo("");
+      if (fbDb) {
+        fbDb.collection("appSettings").doc("branding").set({ logoUrl: "" }, { merge: true }).catch(() => {});
+      }
+    }
+
+    function loadAppLogo() {
+      const localLogo = localStorage.getItem(APP_LOGO_KEY) || "";
+      applyAppLogo(localLogo);
+      if (fbDb) {
+        fbDb.collection("appSettings").doc("branding").get().then((doc) => {
+          if (doc.exists && doc.data().logoUrl !== undefined) {
+            const remoteLogo = doc.data().logoUrl || "";
+            if (remoteLogo) localStorage.setItem(APP_LOGO_KEY, remoteLogo);
+            else localStorage.removeItem(APP_LOGO_KEY);
+            applyAppLogo(remoteLogo);
+          }
+        }).catch(() => {});
+      }
+    }
+
+    
+    // ---------- APP BRANDING: NAME, TAGLINE & FONT SIZE (Facebook-style Edit + Firestore Sync) ----------
+    const APP_BRANDING_KEY = "zd_app_branding_v1";
+    const DEFAULT_BRANDING = {
+      name: "ศูนย์%",
+      tagline: "ร้านได้เต็ม คนส่งได้ชัวร์",
+      nameSize: 18,
+      taglineSize: 12
+    };
+
+    function getAppBranding() {
+      return Object.assign({}, DEFAULT_BRANDING, readJSON(APP_BRANDING_KEY, {}));
+    }
+
+    function applyAppBranding(b) {
+      const data = Object.assign({}, DEFAULT_BRANDING, b || {});
+      const nameEl = document.getElementById("app-header-name");
+      const tagEl = document.getElementById("app-header-tagline");
+      const heroEl = document.getElementById("hero-app-title");
+      if (nameEl) {
+        nameEl.textContent = data.name;
+        nameEl.style.fontSize = data.nameSize + "px";
+      }
+      if (tagEl) {
+        tagEl.textContent = data.tagline;
+        tagEl.style.fontSize = data.taglineSize + "px";
+      }
+      if (heroEl) {
+        heroEl.textContent = `${data.name} - ${data.tagline}`;
+      }
+      document.title = `${data.name} - ${data.tagline}`;
+    }
+
+    function syncBrandingInputs(b) {
+      const data = Object.assign({}, DEFAULT_BRANDING, b || {});
+      const nIn = document.getElementById("admin-brand-name");
+      const tIn = document.getElementById("admin-brand-tagline");
+      const nsIn = document.getElementById("admin-brand-name-size");
+      const tsIn = document.getElementById("admin-brand-tagline-size");
+      const nsLb = document.getElementById("admin-brand-name-size-label");
+      const tsLb = document.getElementById("admin-brand-tagline-size-label");
+      if (nIn) nIn.value = data.name;
+      if (tIn) tIn.value = data.tagline;
+      if (nsIn) nsIn.value = data.nameSize;
+      if (tsIn) tsIn.value = data.taglineSize;
+      if (nsLb) nsLb.textContent = data.nameSize + "px";
+      if (tsLb) tsLb.textContent = data.taglineSize + "px";
+    }
+
+    function previewAppBranding() {
+      const name = (document.getElementById("admin-brand-name")?.value || "").trim() || DEFAULT_BRANDING.name;
+      const tagline = (document.getElementById("admin-brand-tagline")?.value || "").trim() || DEFAULT_BRANDING.tagline;
+      const nameSize = Number(document.getElementById("admin-brand-name-size")?.value || DEFAULT_BRANDING.nameSize);
+      const taglineSize = Number(document.getElementById("admin-brand-tagline-size")?.value || DEFAULT_BRANDING.taglineSize);
+      const nsLb = document.getElementById("admin-brand-name-size-label");
+      const tsLb = document.getElementById("admin-brand-tagline-size-label");
+      if (nsLb) nsLb.textContent = nameSize + "px";
+      if (tsLb) tsLb.textContent = taglineSize + "px";
+      applyAppBranding({ name, tagline, nameSize, taglineSize });
+    }
+
+    function saveAppBranding() {
+      const name = (document.getElementById("admin-brand-name")?.value || "").trim() || DEFAULT_BRANDING.name;
+      const tagline = (document.getElementById("admin-brand-tagline")?.value || "").trim() || DEFAULT_BRANDING.tagline;
+      const nameSize = Number(document.getElementById("admin-brand-name-size")?.value || DEFAULT_BRANDING.nameSize);
+      const taglineSize = Number(document.getElementById("admin-brand-tagline-size")?.value || DEFAULT_BRANDING.taglineSize);
+      const data = { name, tagline, nameSize, taglineSize, updatedAt: Date.now() };
+      writeJSON(APP_BRANDING_KEY, data);
+      applyAppBranding(data);
+      if (fbDb) {
+        fbDb.collection("appSettings").doc("branding").set(data, { merge: true }).catch((err) => {
+          console.warn("Branding sync failed:", err);
+        });
+      }
+      alert("บันทึกชื่อและขนาดแอปเรียบร้อยแล้วครับ");
+    }
+
+    function resetAppBranding() {
+      localStorage.removeItem(APP_BRANDING_KEY);
+      syncBrandingInputs(DEFAULT_BRANDING);
+      applyAppBranding(DEFAULT_BRANDING);
+      if (fbDb) {
+        fbDb.collection("appSettings").doc("branding").set({
+          name: DEFAULT_BRANDING.name,
+          tagline: DEFAULT_BRANDING.tagline,
+          nameSize: DEFAULT_BRANDING.nameSize,
+          taglineSize: DEFAULT_BRANDING.taglineSize,
+          updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+      }
+    }
+
+    function loadAppBranding() {
+      const local = getAppBranding();
+      applyAppBranding(local);
+      syncBrandingInputs(local);
+      if (fbDb) {
+        fbDb.collection("appSettings").doc("branding").onSnapshot((doc) => {
+          if (doc.exists) {
+            const d = doc.data() || {};
+            if (d.name || d.tagline || d.nameSize || d.taglineSize) {
+              const merged = {
+                name: d.name || DEFAULT_BRANDING.name,
+                tagline: d.tagline || DEFAULT_BRANDING.tagline,
+                nameSize: Number(d.nameSize) || DEFAULT_BRANDING.nameSize,
+                taglineSize: Number(d.taglineSize) || DEFAULT_BRANDING.taglineSize
+              };
+              writeJSON(APP_BRANDING_KEY, merged);
+              applyAppBranding(merged);
+              syncBrandingInputs(merged);
+            }
+          }
+        }, () => {});
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadAppLogo();
+      loadAppBranding();
+    });
+
   </script>
 </body>
 </html>
