@@ -2501,35 +2501,43 @@
     }
 
     async function adminLogin() {
-      const emailInput = document.getElementById("admin-email-input");
-      const adminEmail = (emailInput && emailInput.value.trim()) || ADMIN_AUTH_EMAIL;
-      const pin = (document.getElementById("admin-pin-input").value || "").trim();
-      if (!pin) return alert("กรุณากรอกรหัสผ่านแอดมินครับ");
+  const emailInput = document.getElementById("admin-email-input");
+  const pinInput = document.getElementById("admin-pin-input");
+  const fallbackEmail =
+    typeof ADMIN_AUTH_EMAIL === "string" && ADMIN_AUTH_EMAIL.trim()
+      ? ADMIN_AUTH_EMAIL.trim()
+      : "onizukath@gmail.com";
 
-      let ok = false;
-      const auth = await ensureFirebaseAuthInit();
-      if (auth) {
-        try {
-          await auth.signInWithEmailAndPassword(adminEmail, pin);
-          ok = true;
-        } catch (authErr) {
-          console.warn("Firebase Auth adminLogin error:", authErr);
-          alert("เข้าสู่ระบบแอดมินไม่ผ่าน: ตรวจสอบอีเมล (" + adminEmail + ") และรหัสผ่านใน Firebase Auth");
-          return;
-        }
-      } else {
-        const s = getAdSettings();
-        ok = !!s.pin && pin === s.pin;
-      }
+  const adminEmail = ((emailInput && emailInput.value) || fallbackEmail).trim();
+  const pin = ((pinInput && pinInput.value) || "").trim();
 
-      if (!ok) {
-        alert("รหัสผ่านแอดมินไม่ถูกต้องครับ");
-        return;
-      }
-      localStorage.setItem(KEYS.adminSession, "1");
-      document.getElementById("admin-pin-input").value = "";
-      renderAdminView();
-    }
+  if (!adminEmail) return alert("กรุณากรอกอีเมลแอดมินครับ");
+  if (!pin) return alert("กรุณากรอกรหัสผ่านแอดมินครับ");
+
+  const auth = await ensureFirebaseAuthInit();
+  if (!auth) {
+    alert("Firebase Auth ยังไม่พร้อมใช้งานครับ กรุณารีเฟรชหน้าเว็บแล้วลองใหม่");
+    return;
+  }
+
+  try {
+    const cred = await auth.signInWithEmailAndPassword(adminEmail, pin);
+    console.log("Firebase Auth adminLogin OK:", cred.user.email);
+    localStorage.setItem(KEYS.adminSession, "1");
+    if (pinInput) pinInput.value = "";
+    renderAdminView();
+  } catch (authErr) {
+    console.error("Firebase Auth adminLogin error:", authErr && authErr.code, authErr);
+    const code = (authErr && authErr.code) || "unknown-error";
+    alert(
+      "เข้าสู่ระบบแอดมินไม่ผ่าน (" +
+        code +
+        ")\nอีเมล: " +
+        adminEmail +
+        "\nตรวจสอบรหัสผ่านใน Firebase Auth หรือดู Console"
+    );
+  }
+}
 
     function adminLogout() {
       localStorage.removeItem(KEYS.adminSession);
