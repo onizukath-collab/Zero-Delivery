@@ -1037,7 +1037,7 @@
     }
 
     function addToCart(menuId) {
-      const shop = SHOPS.find(s => s.id === selectedShopId);
+      const shop = getShopById(selectedShopId);
       const item = getShopMenus(shop).find(m => m.id === menuId);
       const existing = cart.find(c => c.id === menuId);
       if (existing) existing.qty += 1;
@@ -1096,7 +1096,7 @@
       const phone = document.getElementById("cust-phone").value.trim() || "ไม่ระบุเบอร์";
       const address = document.getElementById("cust-address").value.trim() || "บางปลาสร้อย";
 
-      const shop = SHOPS.find(s => s.id === selectedShopId);
+      const shop = getShopById(selectedShopId);
       const foodTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
       const riderFee = parseInt(document.getElementById("cart-zone").value, 10) || 30;
       const tipFee = document.getElementById("cart-rain-tip").checked ? 10 : 0;
@@ -1244,7 +1244,7 @@
           <h3 class="font-bold text-base text-blue-800">ติดตามสถานะออเดอร์ล่าสุด</h3>
           <span class="text-xs font-mono font-bold text-slate-600">${order.id} • ${order.shopId.toUpperCase()}</span>
         </div>
-        <div class="text-sm font-semibold text-slate-800">${order.shopName} — ยอดโอนรวม ${Number(order.totalAmount || 0).toFixed(2)} บ.</div>
+        <div class="text-sm font-semibold text-slate-800">${(getShopById(order.shopId)?.name || order.shopName)} — ยอดโอนรวม ${Number(order.totalAmount || 0).toFixed(2)} บ.</div>
         <div class="flex flex-wrap gap-2 items-center">
           <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${STATUS_LABEL[order.status] || order.status}</span>
           ${order.hasOwnRider ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">ร้านมีไรเดอร์พร้อมส่ง</span>` : ""}
@@ -1554,7 +1554,7 @@
 
     function addShopMenu() {
       const shopId = localStorage.getItem(KEYS.merchantSession);
-      const shop = SHOPS.find(s => s.id === shopId);
+      const shop = getShopById(shopId);
       if (!shop) return;
       const name = (document.getElementById("new-menu-name")?.value || "").trim();
       const price = Number(document.getElementById("new-menu-price")?.value || 0);
@@ -1589,7 +1589,7 @@
 
     function deleteShopMenu(menuId) {
       const shopId = localStorage.getItem(KEYS.merchantSession);
-      const shop = SHOPS.find(s => s.id === shopId);
+      const shop = getShopById(shopId);
       if (!shop) return;
       const current = getShopMenus(shop).filter(m => m.id !== menuId);
       if (!current.length) return alert("ต้องมีอย่างน้อย 1 เมนูครับ");
@@ -2503,7 +2503,7 @@
       const msg = document.getElementById("admin-auth-shop-msg");
       const match = rawId.match(/s\d{3}/);
       const shopId = match ? match[0] : rawId;
-      if (!shopId || !SHOPS.find(s => s.id === shopId)) {
+      if (!shopId || !getShopById(shopId)) {
         return alert("กรุณากรอกรหัสร้านให้ถูกต้อง เช่น s001 - s150");
       }
       if (!pin || pin.length < 4) {
