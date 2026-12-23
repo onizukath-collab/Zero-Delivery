@@ -322,6 +322,7 @@
           <button type="button" id="rider-online-toggle-btn" onclick="toggleRiderOnline()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-bold border border-slate-300 hover:bg-slate-300">⚫ ออฟไลน์ / พักเบรก</button>
           <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium">อนุมัติโดยแอดมินเท่านั้น (Firestore)</span>
           <button type="button" onclick="syncRiderStatusFromFirestore()" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-semibold hover:bg-blue-100">รีเฟรชสถานะ</button>
+          <button type="button" onclick="riderLogout()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold hover:bg-rose-100">สลับบัญชี / ออก</button>
           <button type="button" onclick="enableRiderTestMode()" class="px-2.5 py-1.5 rounded-lg bg-slate-50 text-slate-400 border border-slate-200 font-medium hover:text-slate-600" title="สำหรับทดสอบเท่านั้น">โหมดเทสต์</button>
           <div id="rider-demo-buttons" class="hidden flex flex-wrap gap-1.5">
             <button onclick="adminDemoApprove('approved')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">เทสต์: อนุมัติ</button>
@@ -788,6 +789,33 @@ service cloud.firestore {
     </div>
   </div>
 
+  <!-- Rider Login Modal (แยกบัญชีไรเดอร์ไม่ให้เขียนทับกันข้ามเครื่อง) -->
+  <div id="rider-login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="text-center">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500 text-white font-extrabold flex items-center justify-center text-2xl shadow">🛵</div>
+        <h3 class="text-lg font-extrabold text-slate-900 mt-2">เข้าสู่ระบบไรเดอร์</h3>
+        <p class="text-xs text-slate-500 mt-0.5">ใช้เบอร์โทร + รหัสผ่าน เพื่อแยก UID ไม่ให้ทับคนอื่น</p>
+      </div>
+      <div class="space-y-2.5 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทรศัพท์ไรเดอร์</label>
+          <input id="rider-login-phone" type="tel" placeholder="เช่น 0812345678" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
+          <input id="rider-login-pass" type="password" placeholder="อย่างน้อย 6 ตัวอักษร" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+        <div id="rider-login-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+        <button type="button" onclick="riderLoginWithCredentials()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow">เข้าสู่ระบบไรเดอร์</button>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="openRiderNewRegisterFromModal()" class="flex-1 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-semibold text-xs">สมัครไรเดอร์ใหม่</button>
+          <button type="button" onclick="closeRiderLoginModal()" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">ยกเลิก</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-8 space-y-2">
     <div>0% - ร้านได้เต็ม คนส่งได้ชัวร์ • บางปลาสร้อย–เฉลิมไทย ชลบุรี (MVP localStorage Sync)</div>
     <div class="flex flex-wrap items-center justify-center gap-2">
@@ -984,14 +1012,113 @@ service cloud.firestore {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    function openRiderLoginModal() {
+      const err = document.getElementById("rider-login-error");
+      if (err) { err.textContent = ""; err.classList.add("hidden"); }
+      const r = getRider();
+      const pIn = document.getElementById("rider-login-phone");
+      if (pIn && r && r.phone) pIn.value = r.phone;
+      const modal = document.getElementById("rider-login-modal");
+      if (modal) modal.classList.remove("hidden");
+    }
+
+    function closeRiderLoginModal() {
+      const modal = document.getElementById("rider-login-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    async function openRiderNewRegisterFromModal() {
+      const auth = await ensureFirebaseAuthInit();
+      if (auth && auth.currentUser) {
+        try { await auth.signOut(); } catch {}
+      }
+      if (riderHeartbeatTimer) { clearInterval(riderHeartbeatTimer); riderHeartbeatTimer = null; }
+      localStorage.removeItem(KEYS.riderProfile);
+      localStorage.removeItem(KEYS.riderDocs);
+      closeRiderLoginModal();
+      localStorage.setItem(KEYS.savedRole, "rider");
+      applyNavVisibility("rider");
+      switchRole("rider");
+      const det = document.getElementById("rider-reg-details");
+      if (det) det.open = true;
+      renderRiderView();
+    }
+
+    async function riderLoginWithCredentials() {
+      const phone = (document.getElementById("rider-login-phone")?.value || "").trim();
+      const pass = (document.getElementById("rider-login-pass")?.value || "").trim();
+      const errBox = document.getElementById("rider-login-error");
+      const digits = phone.replace(/\D/g, "");
+      if (digits.length < 9) {
+        if (errBox) { errBox.textContent = "กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง"; errBox.classList.remove("hidden"); }
+        return;
+      }
+      if (pass.length < 6) {
+        if (errBox) { errBox.textContent = "กรุณากรอกรหัสผ่านอย่างน้อย 6 ตัวอักษร"; errBox.classList.remove("hidden"); }
+        return;
+      }
+      const auth = await ensureFirebaseAuthInit();
+      if (!auth || !fbDb) {
+        if (errBox) { errBox.textContent = "ไม่สามารถเชื่อมต่อ Firebase ได้"; errBox.classList.remove("hidden"); }
+        return;
+      }
+      try {
+        if (auth.currentUser && auth.currentUser.email !== riderEmailFromPhone(phone)) {
+          await auth.signOut();
+        }
+        const cred = await auth.signInWithEmailAndPassword(riderEmailFromPhone(phone), pass);
+        const uid = cred.user.uid;
+        const doc = await fbDb.collection("riders").doc(uid).get();
+        const profile = doc.exists ? Object.assign({ id: uid, uid }, doc.data()) : { id: uid, uid, phone, approvalStatus: "pending" };
+        writeJSON(KEYS.riderProfile, profile);
+        localStorage.setItem(KEYS.savedRole, "rider");
+        closeRiderLoginModal();
+        applyNavVisibility("rider");
+        switchRole("rider");
+        listenRiderSelfStatus(uid);
+        updateRiderOnlineToggleUI(!!profile.isOnline);
+        renderRiderView();
+      } catch (err) {
+        if (errBox) {
+          errBox.textContent = "เข้าสู่ระบบไม่สำเร็จ: " + (err.message || err);
+          errBox.classList.remove("hidden");
+        }
+      }
+    }
+
+    async function riderLogout() {
+      if (!confirm("ต้องการออกจากระบบ / สลับบัญชีไรเดอร์ใช่ไหม?")) return;
+      try {
+        const auth = await ensureFirebaseAuthInit();
+        const user = auth && auth.currentUser;
+        if (fbDb && user) {
+          await fbDb.collection("riders").doc(user.uid).set({ isOnline: false, lastSeen: Date.now() }, { merge: true }).catch(() => {});
+        }
+        if (auth && auth.currentUser) await auth.signOut().catch(() => {});
+      } finally {
+        if (riderHeartbeatTimer) { clearInterval(riderHeartbeatTimer); riderHeartbeatTimer = null; }
+        if (riderSelfUnsub) { try { riderSelfUnsub(); } catch {} riderSelfUnsub = null; }
+        localStorage.removeItem(KEYS.riderProfile);
+        localStorage.removeItem(KEYS.riderDocs);
+        localStorage.removeItem(KEYS.savedRole);
+        updateRiderOnlineToggleUI(false);
+        scheduleRecomputeRiderCount();
+        const modal = document.getElementById("role-picker-modal");
+        if (modal) modal.classList.remove("hidden");
+      }
+    }
+
     function selectInitialRole(role) {
-      localStorage.setItem(KEYS.savedRole, role);
       const modal = document.getElementById("role-picker-modal");
       if (modal) modal.classList.add("hidden");
+      if (role === "rider") {
+        openRiderLoginModal();
+        return;
+      }
+      localStorage.setItem(KEYS.savedRole, role);
       applyNavVisibility(role);
       switchRole(role);
       if (role === "merchant") renderMerchantView();
-      if (role === "rider") renderRiderView();
     }
 
     function resetSavedRole() {
@@ -1965,6 +2092,11 @@ service cloud.firestore {
 
         const email = riderEmailFromPhone(phone);
         let user = auth.currentUser;
+        if (user && user.email && user.email.toLowerCase() !== email.toLowerCase()) {
+          if (riderHeartbeatTimer) { clearInterval(riderHeartbeatTimer); riderHeartbeatTimer = null; }
+          await auth.signOut();
+          user = null;
+        }
 
         if (!user) {
           const password = prompt(
@@ -3610,6 +3742,32 @@ service cloud.firestore {
     }
 
     // ---------- RIDER ONLINE / STANDBY SYSTEM ----------
+    let riderSelfUnsub = null;
+    let riderRecomputeTimer = null;
+
+    function listenRiderSelfStatus(uid) {
+      if (riderSelfUnsub) { try { riderSelfUnsub(); } catch {} riderSelfUnsub = null; }
+      if (!fbDb || !uid) return;
+      riderSelfUnsub = fbDb.collection("riders").doc(uid).onSnapshot((doc) => {
+        if (!doc.exists) return;
+        const d = doc.data() || {};
+        const cur = getRider() || { id: uid, uid };
+        const next = Object.assign({}, cur, {
+          isOnline: !!d.isOnline,
+          lastSeen: d.lastSeen || cur.lastSeen,
+          approvalStatus: d.approvalStatus || cur.approvalStatus
+        });
+        writeJSON(KEYS.riderProfile, next);
+        updateRiderOnlineToggleUI(!!d.isOnline);
+      }, () => {});
+    }
+
+    function scheduleRecomputeRiderCount() {
+      if (riderRecomputeTimer) clearTimeout(riderRecomputeTimer);
+      riderRecomputeTimer = setTimeout(() => {
+        recomputeAndPublishRiderOnlineCount();
+      }, 1200);
+    }
     function updateRiderOnlineToggleUI(isOnline) {
       const btn = document.getElementById("rider-online-toggle-btn");
       if (!btn) return;
@@ -3655,7 +3813,7 @@ service cloud.firestore {
             }
           }, 120000); // ทุก 2 นาที
         }
-        await recomputeAndPublishRiderOnlineCount();
+        scheduleRecomputeRiderCount();
       } catch (err) {
         console.warn("setRiderOnlineState error:", err);
         alert("อัปเดตสถานะออนไลน์ไม่สำเร็จ: " + (err.message || err));
