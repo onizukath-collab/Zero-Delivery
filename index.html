@@ -780,7 +780,7 @@ service cloud.firestore {
   <!-- Onboarding Role Picker Modal (แสดงเมื่อเปิดครั้งแรกและยังไม่ได้เลือกบทบาท) -->
   <div id="role-picker-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-700 text-white font-extrabold flex items-center justify-center text-2xl shadow">ZD</div>
+      <div id="role-picker-logo" class="w-14 h-14 mx-auto rounded-2xl bg-blue-700 text-white font-extrabold flex items-center justify-center text-2xl shadow overflow-hidden">ZD</div>
       <div>
         <h2 class="text-xl font-extrabold text-slate-900">ยินดีต้อนรับสู่ 0%</h2>
         <p class="text-xs text-slate-500 mt-1">เลือกประเภทการใช้งานสำหรับเครื่องนี้ (เปลี่ยนทีหลังได้)</p>
@@ -3563,12 +3563,14 @@ service cloud.firestore {
     function applyAppLogo(url) {
       const headerLogo = document.getElementById("app-header-logo");
       const adminPreview = document.getElementById("admin-app-logo-preview");
+      const pickerLogo = document.getElementById("role-picker-logo");
       const safeUrl = resolveMediaUrl(url || "");
       const contentHtml = safeUrl
         ? `<img src="${safeUrl}" alt="App Logo" class="w-full h-full object-cover">`
         : "ZD";
       if (headerLogo) headerLogo.innerHTML = contentHtml;
       if (adminPreview) adminPreview.innerHTML = contentHtml;
+      if (pickerLogo) pickerLogo.innerHTML = contentHtml;
     }
 
     function uploadAppLogo(input) {
