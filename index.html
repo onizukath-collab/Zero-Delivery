@@ -1763,13 +1763,23 @@ service cloud.firestore {
 
     // ---------- RIDER UI ----------
     function saveRiderDoc(kind, input) {
-      const file = input.files[0];
+      const file = input && input.files && input.files[0];
       if (!file) return;
-      compressImage(file, 600, 0.6, (dataUrl) => {
-        if (!dataUrl) return;
+      compressImage(file, 600, 0.6, async (dataUrl) => {
+        if (!dataUrl) return alert("ไม่สามารถอ่านไฟล์รูปภาพได้ กรุณาลองใหม่");
+        const r = getRider();
+        const riderId = (r && r.id) ? r.id : "temp";
+        const finalUrl = await uploadDataUrlToR2IfEnabled(dataUrl, `riders/${riderId}/${kind}-${Date.now()}.jpg`);
         const docs = readJSON(KEYS.riderDocs, {});
-        docs[kind] = dataUrl;
+        docs[kind] = finalUrl;
         writeJSON(KEYS.riderDocs, docs);
+        if (r && r.id && fbDb) {
+          fbDb.collection("riders").doc(r.id).set({
+            docs: { [kind]: finalUrl },
+            updatedAt: Date.now()
+          }, { merge: true }).catch(err => console.warn("syncRiderDoc failed:", err));
+        }
+        alert(kind === "idCard" ? "บันทึกรูปบัตร/ใบขับขี่เรียบร้อยแล้ว" : "บันทึกรูปรถเรียบร้อยแล้ว");
       });
     }
 
@@ -1911,20 +1921,44 @@ service cloud.firestore {
       `).join("");
     }
 
-    function riderAcceptJob(id) {
+    async function riderAcceptJob(id) {
       const r = getRider();
+      if (!r) return alert("กรุณาลงทะเบียนไรเดอร์ก่อนรับงาน");
+      if (r.approvalStatus !== "approved") return alert("บัญชีไรเดอร์ยังไม่ได้รับการอนุมัติจากแอดมิน");
       const orders = getOrders();
       const o = orders.find(x => x.id === id);
-      if (!o || !r) return;
+      if (!o) return;
+      if (o.status !== "verified_calling_rider" || o.rider) {
+        alert("ออเดอร์นี้มีไรเดอร์รับงานไปแล้ว หรือไม่อยู่ในสถานะเปิดรับ");
+        return renderRiderView();
+      }
+      const riderPayload = { id: r.id, name: r.name, phone: r.phone, type: r.type, winOrPlate: r.winOrPlate };
+      if (fbDb) {
+        try {
+          const accepted = await fbDb.runTransaction(async (tx) => {
+            const ref = fbDb.collection("orders").doc(id);
+            const snap = await tx.get(ref);
+            if (!snap.exists) return false;
+            const cur = snap.data() || {};
+            if (cur.status !== "verified_calling_rider" || cur.rider) return false;
+            const nextTs = Object.assign({}, cur.timestamps || {}, { riderAcceptedAt: nowTime() });
+            tx.update(ref, { status: "rider_accepted", rider: riderPayload, timestamps: nextTs });
+            return true;
+          });
+          if (!accepted) {
+            alert("มีไรเดอร์คนอื่นรับออเดอร์นี้ไปแล้วครับ");
+            return renderRiderView();
+          }
+        } catch (err) {
+          console.warn("riderAcceptJob transaction failed:", err);
+          alert("รับงานไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+          return;
+        }
+      }
       o.status = "rider_accepted";
-      o.rider = { id: r.id, name: r.name, phone: r.phone, type: r.type, winOrPlate: r.winOrPlate };
+      o.rider = riderPayload;
       o.timestamps.riderAcceptedAt = nowTime();
       saveOrders(orders);
-      patchOrderInFirestore(o.id, {
-        status: o.status,
-        rider: o.rider,
-        timestamps: o.timestamps
-      });
       speakThai(`ไรเดอร์ ${r.name} รับงานออเดอร์ ${id} แล้วค่ะ`);
       renderRiderView();
     }
@@ -1963,7 +1997,15 @@ service cloud.firestore {
         const orders = getOrders();
         const o = orders.find(x => x.id === id);
         if (!o) return;
-        const finalUrl = dataUrl ? await uploadDataUrlToR2IfEnabled(dataUrl, `orders/${id}/pickup-${Date.now()}.jpg`) : "";
+        if (!dataUrl) {
+          alert("บีบอัดรูปไม่สำเร็จ กรุณาถ่ายรูปใหม่อีกครั้ง");
+          return;
+        }
+        const finalUrl = await uploadDataUrlToR2IfEnabled(dataUrl, `orders/${id}/pickup-${Date.now()}.jpg`);
+        if (!finalUrl) {
+          alert("อัปโหลดรูปไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+          return;
+        }
         o.status = "rider_picked_up";
         o.timestamps.pickedUpAt = nowTime();
         o.pickupPhotoUrl = finalUrl;
@@ -1980,9 +2022,14 @@ service cloud.firestore {
     }
 
     function riderDeliver(id) {
+      const r = getRider();
       const orders = getOrders();
       const o = orders.find(x => x.id === id);
-      if (!o) return;
+      if (!o || !r) return;
+      if (o.rider && o.rider.id !== r.id) return alert("คุณไม่ใช่ไรเดอร์ผู้รับออเดอร์นี้");
+      if (o.status !== "rider_picked_up" || !o.pickupPhotoUrl) {
+        return alert("กรุณาถ่ายรูปบิล/ถุงสินค้าเพื่อยืนยันรับของก่อนปิดงานส่งสำเร็จครับ");
+      }
       o.status = "delivered";
       o.timestamps.deliveredAt = nowTime();
       o.timestamps.closedAt = nowTime();
@@ -3149,7 +3196,8 @@ service cloud.firestore {
     async function syncRiderToFirestore(profile) {
       if (!fbDb || !profile || !profile.id) return;
       try {
-        await fbDb.collection("riders").doc(profile.id).set({
+        const docs = readJSON(KEYS.riderDocs, {});
+        const payload = {
           id: profile.id,
           name: profile.name,
           phone: profile.phone,
@@ -3157,7 +3205,13 @@ service cloud.firestore {
           winOrPlate: profile.winOrPlate,
           approvalStatus: profile.approvalStatus || "pending",
           updatedAt: Date.now()
-        }, { merge: true });
+        };
+        if (docs.idCard || docs.vehicle) {
+          payload.docs = {};
+          if (docs.idCard) payload.docs.idCard = docs.idCard;
+          if (docs.vehicle) payload.docs.vehicle = docs.vehicle;
+        }
+        await fbDb.collection("riders").doc(profile.id).set(payload, { merge: true });
       } catch (err) {
         console.warn("syncRiderToFirestore failed:", err);
       }
@@ -3207,6 +3261,11 @@ service cloud.firestore {
               <div class="min-w-0">
                 <div class="font-bold text-slate-800">${escapeHtml(r.name)} <span class="font-normal text-slate-500">(${escapeHtml(r.type === "win" ? "วิน" : "อิสระ")}: ${escapeHtml(r.winOrPlate)})</span></div>
                 <div class="text-[11px] text-slate-500">โทร ${escapeHtml(r.phone)} • ID: ${escapeHtml(r.id)}</div>
+                ${(r.docs && (r.docs.idCard || r.docs.vehicle)) ? `
+                  <div class="flex gap-2 mt-1.5">
+                    ${r.docs.idCard ? `<a href="${escapeHtml(r.docs.idCard)}" target="_blank" class="text-[10px] text-blue-700 underline">ดูรูปบัตร/ใบขับขี่</a>` : ""}
+                    ${r.docs.vehicle ? `<a href="${escapeHtml(r.docs.vehicle)}" target="_blank" class="text-[10px] text-blue-700 underline">ดูรูปรถ</a>` : ""}
+                  </div>` : ""}
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${badgeCls}">${stLabel}</span>
