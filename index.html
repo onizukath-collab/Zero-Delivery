@@ -2227,7 +2227,13 @@ service cloud.firestore {
 
       const orders = getOrders();
       if (riderFilter === "history") {
-        const closed = orders.filter(o => isClosed(o.status));
+        const authUserH = window.fbAuth && fbAuth.currentUser;
+        const myUidH = (authUserH && authUserH.uid) || (r && (r.uid || r.id)) || "";
+        const closed = orders.filter(o => {
+          if (!isClosed(o.status)) return false;
+          const ownerId = (o.rider && (o.rider.uid || o.rider.id)) || o.riderUid || "";
+          return !!myUidH && ownerId === myUidH;
+        });
         container.innerHTML = closed.length === 0
           ? `<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">ยังไม่มีประวัติงานที่ปิดแล้ว</div>`
           : closed.map(o => `
@@ -2242,7 +2248,17 @@ service cloud.firestore {
         return;
       }
 
-      const active = orders.filter(o => o.deliveryMode !== "pickup" && ["verified_calling_rider", "rider_accepted", "rider_picked_up"].includes(o.status));
+      const authUser = window.fbAuth && fbAuth.currentUser;
+      const myUid = (authUser && authUser.uid) || (r && (r.uid || r.id)) || "";
+      const active = orders.filter(o => {
+        if (o.deliveryMode === "pickup") return false;
+        if (o.status === "verified_calling_rider") return true;
+        if (["rider_accepted", "rider_picked_up"].includes(o.status)) {
+          const ownerId = (o.rider && (o.rider.uid || o.rider.id)) || o.riderUid || "";
+          return !!myUid && ownerId === myUid;
+        }
+        return false;
+      });
       if (active.length === 0) {
         container.innerHTML = `<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">ยังไม่มีงานที่ร้านยืนยันยอดและเรียกไรเดอร์</div>`;
         return;
@@ -2385,16 +2401,34 @@ service cloud.firestore {
       reader.readAsDataURL(file);
     }
 
-    function riderPickUp(id, input) {
+    async function riderPickUp(id, input) {
       const file = input && input.files && input.files[0];
       if (!file) {
         alert("กรุณาถ่ายรูปบิลหรือถุงสินค้าก่อนยืนยันรับของครับ");
+        return;
+      }
+      const auth = await ensureFirebaseAuthInit();
+      const user = auth && auth.currentUser;
+      const r = getRider();
+      const myUid = (user && user.uid) || (r && (r.uid || r.id)) || "";
+      const ordersCheck = getOrders();
+      const oCheck = ordersCheck.find(x => x.id === id);
+      if (!oCheck) return;
+      const ownerIdCheck = (oCheck.rider && (oCheck.rider.uid || oCheck.rider.id)) || oCheck.riderUid || "";
+      if (!myUid || (ownerIdCheck && ownerIdCheck !== myUid)) {
+        try { input.value = ""; } catch {}
+        alert("คุณไม่ใช่ไรเดอร์ผู้รับออเดอร์นี้ครับ");
         return;
       }
       compressImage(file, 600, 0.6, async (dataUrl) => {
         const orders = getOrders();
         const o = orders.find(x => x.id === id);
         if (!o) return;
+        const ownerId = (o.rider && (o.rider.uid || o.rider.id)) || o.riderUid || "";
+        if (ownerId && ownerId !== myUid) {
+          alert("ออเดอร์นี้ถูกไรเดอร์คนอื่นรับไปแล้วครับ");
+          return;
+        }
         if (!dataUrl) {
           alert("บีบอัดรูปไม่สำเร็จ กรุณาถ่ายรูปใหม่อีกครั้ง");
           return;
@@ -2424,7 +2458,10 @@ service cloud.firestore {
       const orders = getOrders();
       const o = orders.find(x => x.id === id);
       if (!o || !r) return;
-      if (o.rider && o.rider.id !== r.id) return alert("คุณไม่ใช่ไรเดอร์ผู้รับออเดอร์นี้");
+      const authUser = window.fbAuth && fbAuth.currentUser;
+      const myUid = (authUser && authUser.uid) || r.uid || r.id || "";
+      const ownerId = (o.rider && (o.rider.uid || o.rider.id)) || o.riderUid || "";
+      if (!myUid || (ownerId && ownerId !== myUid)) return alert("คุณไม่ใช่ไรเดอร์ผู้รับออเดอร์นี้");
       if (o.status !== "rider_picked_up" || !o.pickupPhotoUrl) {
         return alert("กรุณาถ่ายรูปบิล/ถุงสินค้าเพื่อยืนยันรับของก่อนปิดงานส่งสำเร็จครับ");
       }
