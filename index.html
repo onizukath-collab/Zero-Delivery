@@ -53,7 +53,7 @@
       <!-- Category Pills (Single Row Horizontal Scroll) -->
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap pb-1">
         <button onclick="setCustomerMode('news')" id="cat-news" class="shrink-0 px-4 py-2 rounded-full text-sm font-semibold bg-blue-600 text-white shadow-sm">ข่าวสารชุมชน</button>
-        <button onclick="filterCategory('ทั้งหมด')" id="cat-ทั้งหมด" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">รวมร้านทั้งหมด (150+)</button>
+        <button onclick="filterCategory('ทั้งหมด')" id="cat-ทั้งหมด" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">รวมร้านทั้งหมด (2)</button>
         <button onclick="filterCategory('ตามสั่ง')" id="cat-ตามสั่ง" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">อาหารตามสั่ง</button>
         <button onclick="filterCategory('ก๋วยเตี๋ยว')" id="cat-ก๋วยเตี๋ยว" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">ก๋วยเตี๋ยว</button>
         <button onclick="filterCategory('เครื่องดื่ม')" id="cat-เครื่องดื่ม" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">กาแฟ & เครื่องดื่ม</button>
@@ -838,18 +838,31 @@ service cloud.firestore {
       "ข้าวผัดปูตู้แดง", "ก๋วยเตี๋ยวเรือลุงหนวด", "กาแฟโบราณซอย 2", "ปาท่องโก๋เจ้าเก่าเฉลิมไทย", "ร้านชำเจ๊หมวย",
       "ข้าวมันไก่บางปลาสร้อย", "บะหมี่เกี๊ยวหมูแดงเฮียตี๋", "ชานมไข่มุกมุมตึก", "บัวลอยไข่หวานหน้าวัด", "ผักสดตลาดเก่า"
     ];
-    const TOTAL_SHOPS_TARGET = 150;
-    const SHOPS = Array.from({ length: TOTAL_SHOPS_TARGET }, (_, i) => {
-      const num = String(i + 1).padStart(3, "0");
-      const id = "s" + num;
-      const cat = CATEGORIES[i % CATEGORIES.length];
-      const name = PRESET_NAMES[i] || `ร้านชุมชนบางปลาสร้อย #${i + 1}`;
-      const menus = [
-        { id: `${id}-m1`, name: cat === "เครื่องดื่ม" ? "อเมริกาโน่เย็น" : (cat === "ของหวาน" ? "ขนมหวานรวมมิตร" : "เมนูเด็ดประจำร้าน จานใหญ่"), price: 50 + (i % 4) * 10 },
-        { id: `${id}-m2`, name: cat === "เครื่องดื่ม" ? "ชาไทยเข้มข้น" : (cat === "ของชำ" ? "ชุดของใช้ประจำวัน" : "เมนูพิเศษเพิ่มเครื่อง"), price: 65 + (i % 3) * 10 }
-      ];
-      return { id, name, category: cat, soi: `ซอยบางปลาสร้อย ${(i % 12) + 1}`, phone: `081-000-${String(1000 + i)}`, menus };
-    });
+    const TOTAL_SHOPS_TARGET = 2;
+    const SHOPS = [
+      {
+        id: "s001",
+        name: "ข้าวผัดปูตู้แดง",
+        category: "ตามสั่ง",
+        soi: "ซอยบางปลาสร้อย 1",
+        phone: "081-000-1000",
+        menus: [
+          { id: "s001-m1", name: "เมนูเด็ดประจำร้าน จานใหญ่", price: 50 },
+          { id: "s001-m2", name: "เมนูพิเศษเพิ่มเครื่อง", price: 65 }
+        ]
+      },
+      {
+        id: "s002",
+        name: "ก๋วยเตี๋ยวเรือลุงหนวด",
+        category: "ก๋วยเตี๋ยว",
+        soi: "ซอยบางปลาสร้อย 2",
+        phone: "081-000-1001",
+        menus: [
+          { id: "s002-m1", name: "เมนูเด็ดประจำร้าน จานใหญ่", price: 60 },
+          { id: "s002-m2", name: "เมนูพิเศษเพิ่มเครื่อง", price: 75 }
+        ]
+      }
+    ];
 
     // ---------- STATE & STORAGE KEYS ----------
     const KEYS = {
