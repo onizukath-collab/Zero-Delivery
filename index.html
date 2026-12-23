@@ -633,10 +633,17 @@ service cloud.firestore {
     match /shopAuth/{shopId} {
       allow read, write: if isAdmin();
     }
-    match /riders/{riderId} {
+    match /riders/{uid} {
       allow read: if true;
-      allow create: if true;
-      allow update, delete: if isAdmin();
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.approvalStatus == 'pending';
+      allow update: if isAdmin() || (
+        request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.approvalStatus == resource.data.approvalStatus
+      );
+      allow delete: if isAdmin();
     }
     match /orders/{orderId} {
       allow read, create: if true;
@@ -1767,8 +1774,10 @@ service cloud.firestore {
       if (!file) return;
       compressImage(file, 600, 0.6, async (dataUrl) => {
         if (!dataUrl) return alert("ไม่สามารถอ่านไฟล์รูปภาพได้ กรุณาลองใหม่");
+        const auth = await ensureFirebaseAuthInit();
+        const authUser = auth && auth.currentUser;
         const r = getRider();
-        const riderId = (r && r.id) ? r.id : "temp";
+        const riderId = (authUser && authUser.uid) || (r && (r.uid || r.id)) || "temp";
         const finalUrl = await uploadDataUrlToR2IfEnabled(dataUrl, `riders/${riderId}/${kind}-${Date.now()}.jpg`);
         const docs = readJSON(KEYS.riderDocs, {});
         docs[kind] = finalUrl;
@@ -1783,25 +1792,100 @@ service cloud.firestore {
       });
     }
 
-    function saveRiderProfile() {
-      const name = document.getElementById("rider-name").value.trim();
-      const phone = document.getElementById("rider-phone").value.trim();
-      const type = document.getElementById("rider-type").value;
-      const winOrPlate = document.getElementById("rider-plate").value.trim();
-      const agree = document.getElementById("rider-policy-agree").checked;
-      if (!name || !phone || !winOrPlate) return alert("กรุณากรอกชื่อ เบอร์โทร และเลขเสื้อวิน/ทะเบียนรถให้ครบ");
-      if (!agree) return alert("กรุณากดยอมรับกติกา 0% ก่อนบันทึก");
+    function riderEmailFromPhone(phone) {
+      const digits = String(phone || "").replace(/\D/g, "");
+      return digits + "@zero-rider.local";
+    }
 
-      const prev = getRider();
-      const profile = {
-        id: prev?.id || "rider_" + Math.floor(1000 + Math.random() * 9000),
-        name, phone, type, winOrPlate,
-        approvalStatus: prev?.approvalStatus || "pending"
-      };
-      writeJSON(KEYS.riderProfile, profile);
-      syncRiderToFirestore(profile);
-      document.getElementById("rider-reg-details").open = false;
-      renderRiderView();
+    async function saveRiderProfile() {
+      try {
+        const name = document.getElementById("rider-name").value.trim();
+        const phone = document.getElementById("rider-phone").value.trim();
+        const type = document.getElementById("rider-type").value;
+        const winOrPlate = document.getElementById("rider-plate").value.trim();
+        const agree = document.getElementById("rider-policy-agree").checked;
+
+        if (!name || !phone || !winOrPlate) return alert("กรุณากรอกชื่อ เบอร์โทร และเลขเสื้อวิน/ทะเบียนรถให้ครบ");
+        if (!agree) return alert("กรุณากดยอมรับกติกา 0% ก่อนบันทึก");
+
+        const auth = await ensureFirebaseAuthInit();
+        if (!auth || !fbDb) return alert("ไม่สามารถเชื่อมต่อ Firebase ได้");
+
+        const email = riderEmailFromPhone(phone);
+        let user = auth.currentUser;
+
+        if (!user) {
+          const password = prompt(
+            "ตั้งรหัสผ่านบัญชีไรเดอร์ (อย่างน้อย 6 ตัวอักษร)\nใช้รหัสนี้เข้าสู่ระบบจากเครื่องอื่นได้"
+          );
+          if (!password || password.length < 6)
+            return alert("รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
+
+          try {
+            const credential = await auth.createUserWithEmailAndPassword(email, password);
+            user = credential.user;
+          } catch (err) {
+            if (err.code === "auth/email-already-in-use") {
+              const credential = await auth.signInWithEmailAndPassword(email, password);
+              user = credential.user;
+            } else {
+              throw err;
+            }
+          }
+        }
+
+        const riderRef = fbDb.collection("riders").doc(user.uid);
+        const oldDoc = await riderRef.get();
+        const oldData = oldDoc.exists ? oldDoc.data() : {};
+        const docs = readJSON(KEYS.riderDocs, {});
+
+        const profile = {
+          id: user.uid,
+          uid: user.uid,
+          name,
+          phone,
+          type,
+          winOrPlate,
+          approvalStatus: oldData.approvalStatus || "pending",
+          updatedAt: Date.now()
+        };
+
+        if (docs.idCard || docs.vehicle) {
+          profile.docs = Object.assign({}, oldData.docs || {}, docs);
+        }
+        if (!oldDoc.exists) {
+          profile.createdAt = Date.now();
+        }
+
+        await riderRef.set(profile, { merge: true });
+        writeJSON(KEYS.riderProfile, profile);
+
+        document.getElementById("rider-reg-details").open = false;
+        alert(
+          oldData.approvalStatus === "approved"
+            ? "บันทึกข้อมูลไรเดอร์เรียบร้อย"
+            : "สมัครไรเดอร์เรียบร้อย กรุณารอแอดมินอนุมัติ"
+        );
+
+        await loadRiderProfile();
+        renderRiderView();
+      } catch (err) {
+        console.error("Rider registration error:", err);
+        alert("บันทึกไม่สำเร็จ: " + (err.message || err));
+      }
+    }
+
+    async function loadRiderProfile() {
+      const auth = await ensureFirebaseAuthInit();
+      const user = auth && auth.currentUser;
+      if (!user || !fbDb) return null;
+
+      const doc = await fbDb.collection("riders").doc(user.uid).get();
+      if (!doc.exists) return null;
+
+      const profile = doc.data();
+      writeJSON(KEYS.riderProfile, Object.assign({}, profile, { id: user.uid }));
+      return profile;
     }
 
     function adminDemoApprove(status) {
@@ -1922,45 +2006,75 @@ service cloud.firestore {
     }
 
     async function riderAcceptJob(id) {
-      const r = getRider();
-      if (!r) return alert("กรุณาลงทะเบียนไรเดอร์ก่อนรับงาน");
-      if (r.approvalStatus !== "approved") return alert("บัญชีไรเดอร์ยังไม่ได้รับการอนุมัติจากแอดมิน");
-      const orders = getOrders();
-      const o = orders.find(x => x.id === id);
-      if (!o) return;
-      if (o.status !== "verified_calling_rider" || o.rider) {
-        alert("ออเดอร์นี้มีไรเดอร์รับงานไปแล้ว หรือไม่อยู่ในสถานะเปิดรับ");
-        return renderRiderView();
-      }
-      const riderPayload = { id: r.id, name: r.name, phone: r.phone, type: r.type, winOrPlate: r.winOrPlate };
-      if (fbDb) {
-        try {
-          const accepted = await fbDb.runTransaction(async (tx) => {
-            const ref = fbDb.collection("orders").doc(id);
-            const snap = await tx.get(ref);
-            if (!snap.exists) return false;
-            const cur = snap.data() || {};
-            if (cur.status !== "verified_calling_rider" || cur.rider) return false;
-            const nextTs = Object.assign({}, cur.timestamps || {}, { riderAcceptedAt: nowTime() });
-            tx.update(ref, { status: "rider_accepted", rider: riderPayload, timestamps: nextTs });
-            return true;
-          });
-          if (!accepted) {
-            alert("มีไรเดอร์คนอื่นรับออเดอร์นี้ไปแล้วครับ");
-            return renderRiderView();
-          }
-        } catch (err) {
-          console.warn("riderAcceptJob transaction failed:", err);
-          alert("รับงานไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
-          return;
+      try {
+        const auth = await ensureFirebaseAuthInit();
+        const user = auth && auth.currentUser;
+        if (!user) {
+          return alert("กรุณาเข้าสู่ระบบบัญชีไรเดอร์ก่อน");
         }
+        if (!fbDb) {
+          return alert("ไม่สามารถเชื่อมต่อ Firebase ได้");
+        }
+
+        const riderRef = fbDb.collection("riders").doc(user.uid);
+        const orderRef = fbDb.collection("orders").doc(id);
+        let riderNameForSpeech = "";
+
+        await fbDb.runTransaction(async (transaction) => {
+          const riderDoc = await transaction.get(riderRef);
+          const orderDoc = await transaction.get(orderRef);
+
+          if (!riderDoc.exists)
+            throw new Error("ไม่พบข้อมูลบัญชีไรเดอร์");
+          if (!orderDoc.exists)
+            throw new Error("ไม่พบออเดอร์");
+
+          const rider = riderDoc.data();
+          const order = orderDoc.data();
+
+          if (rider.approvalStatus !== "approved")
+            throw new Error("บัญชีไรเดอร์ยังไม่ได้รับอนุมัติ");
+          if (order.status !== "verified_calling_rider")
+            throw new Error("งานนี้มีผู้รับไปแล้วหรือไม่เปิดรับงาน");
+          if (order.rider && (order.rider.uid || order.rider.id))
+            throw new Error("มีไรเดอร์รับงานนี้แล้ว");
+
+          riderNameForSpeech = rider.name || "";
+          transaction.update(orderRef, {
+            status: "rider_accepted",
+            rider: {
+              uid: user.uid,
+              id: user.uid,
+              name: rider.name,
+              phone: rider.phone,
+              type: rider.type,
+              winOrPlate: rider.winOrPlate
+            },
+            riderUid: user.uid,
+            timestamps: Object.assign({}, order.timestamps || {}, {
+              riderAcceptedAt: nowTime()
+            })
+          });
+        });
+
+        const orders = getOrders();
+        const o = orders.find(x => x.id === id);
+        const r = getRider();
+        if (o && r) {
+          o.status = "rider_accepted";
+          o.rider = { uid: user.uid, id: user.uid, name: r.name, phone: r.phone, type: r.type, winOrPlate: r.winOrPlate };
+          o.riderUid = user.uid;
+          o.timestamps = Object.assign({}, o.timestamps || {}, { riderAcceptedAt: nowTime() });
+          saveOrders(orders);
+        }
+
+        alert("รับงานเรียบร้อยแล้วครับ");
+        speakThai(`ไรเดอร์ ${riderNameForSpeech || (r && r.name) || ""} รับงานออเดอร์ ${id} แล้วค่ะ`);
+        renderRiderView();
+      } catch (err) {
+        console.error("Accept job error:", err);
+        alert("ไม่สามารถรับงานได้: " + (err.message || err));
       }
-      o.status = "rider_accepted";
-      o.rider = riderPayload;
-      o.timestamps.riderAcceptedAt = nowTime();
-      saveOrders(orders);
-      speakThai(`ไรเดอร์ ${r.name} รับงานออเดอร์ ${id} แล้วค่ะ`);
-      renderRiderView();
     }
 
     function compressImage(file, maxW = 600, quality = 0.6, cb) {
