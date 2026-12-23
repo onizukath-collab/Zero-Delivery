@@ -284,10 +284,15 @@
           <h2 class="text-xl font-bold text-slate-800">0งานไรเดอร์ (วิน / อิสระ)</h2>
           <p id="rider-status-badge" class="text-xs mt-0.5 font-semibold text-amber-700">ยังไม่ได้ลงทะเบียนไรเดอร์</p>
         </div>
-        <div class="flex flex-wrap gap-2 text-xs">
-          <button onclick="adminDemoApprove('approved')" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">จำลองแอดมิน: อนุมัติ</button>
-          <button onclick="adminDemoApprove('pending')" class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-semibold">จำลอง: รออนุมัติ</button>
-          <button onclick="adminDemoApprove('suspended')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">จำลอง: ระงับ</button>
+        <div class="flex flex-wrap gap-2 text-xs items-center">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium">อนุมัติโดยแอดมินเท่านั้น (Firestore)</span>
+          <button type="button" onclick="syncRiderStatusFromFirestore()" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-semibold hover:bg-blue-100">รีเฟรชสถานะ</button>
+          <button type="button" onclick="enableRiderTestMode()" class="px-2.5 py-1.5 rounded-lg bg-slate-50 text-slate-400 border border-slate-200 font-medium hover:text-slate-600" title="สำหรับทดสอบเท่านั้น">โหมดเทสต์</button>
+          <div id="rider-demo-buttons" class="hidden flex flex-wrap gap-1.5">
+            <button onclick="adminDemoApprove('approved')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">เทสต์: อนุมัติ</button>
+            <button onclick="adminDemoApprove('pending')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-semibold">เทสต์: รออนุมัติ</button>
+            <button onclick="adminDemoApprove('suspended')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">เทสต์: ระงับ</button>
+          </div>
         </div>
       </div>
 
@@ -582,6 +587,67 @@
           </div>
         </div>
 
+        <!-- 2.6 Rider Approval Management (Firestore) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-base text-slate-800">🛵 จัดการและอนุมัติไรเดอร์ (Firestore)</h3>
+              <p class="text-xs text-slate-500">อนุมัติ / ระงับ / รอตรวจสอบ จากคอลเลกชัน <code>riders/{riderId}</code> โดยตรง</p>
+            </div>
+            <button type="button" onclick="loadAdminRidersList()" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold hover:bg-blue-100">โหลดรายชื่อไรเดอร์</button>
+          </div>
+          <div id="admin-riders-list" class="space-y-2 text-xs text-slate-600">กดปุ่ม "โหลดรายชื่อไรเดอร์" เพื่อดึงข้อมูลล่าสุดจาก Firestore</div>
+        </div>
+
+        <!-- 2.7 Firestore Security Rules Template -->
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <summary class="px-5 py-3.5 font-bold text-sm text-slate-800 cursor-pointer select-none flex items-center justify-between bg-slate-50 hover:bg-slate-100">
+            <span>🛡️ ร่าง Firestore Security Rules (ก๊อปวางใน Firebase Console)</span>
+            <span class="text-xs text-slate-500">กดเพื่อเปิด/ปิด</span>
+          </summary>
+          <div class="p-4 space-y-2">
+            <p class="text-xs text-slate-600">นำกติกานี้ไปวางที่ <strong>Firebase Console → Firestore Database → Rules</strong> แล้วกด Publish เพื่อล็อกสิทธิ์แอดมิน (<code>onizukath@gmail.com</code>)</p>
+            <button type="button" onclick="copyFirestoreRules()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">คัดลอก Rules</button>
+            <pre id="firestore-rules-pre" class="p-3 rounded-xl bg-slate-900 text-emerald-300 text-[11px] overflow-x-auto leading-relaxed">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'onizukath@gmail.com';
+    }
+    match /appSettings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /shops/{shopId} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /menus/{menuId} {
+        allow read: if true;
+        allow write: if isAdmin() || (request.auth != null && request.auth.token.email == shopId + '@zero-shop.local');
+      }
+    }
+    match /shopMedia/{docId} {
+      allow read: if true;
+      allow write: if isAdmin() || (request.auth != null && docId.matches('^' + request.auth.token.email.split('@')[0] + '_.*'));
+    }
+    match /shopAuth/{shopId} {
+      allow read, write: if isAdmin();
+    }
+    match /riders/{riderId} {
+      allow read: if true;
+      allow create: if true;
+      allow update, delete: if isAdmin();
+    }
+    match /orders/{orderId} {
+      allow read, create: if true;
+      allow update: if isAdmin() || request.auth != null;
+      allow delete: if isAdmin();
+    }
+  }
+}</pre>
+          </div>
+        </details>
+
         <!-- Existing List -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
           <h3 class="font-bold text-base text-slate-800">3. รายการข่าวสารและโฆษณาทั้งหมด</h3>
@@ -597,9 +663,11 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-3 shadow-2xl">
       <h3 class="font-bold text-lg text-slate-800">โอนตรงเข้าร้าน (QR พร้อมเพย์)</h3>
       <p id="qr-order-id" class="text-xs font-mono text-slate-500"></p>
-      <div class="w-44 h-44 mx-auto bg-slate-100 border-2 border-dashed border-blue-400 rounded-2xl flex flex-col items-center justify-center text-blue-700 font-bold">
-        <span class="text-xs text-slate-500 mb-1">QR PromptPay (จำลอง)</span>
+      <div id="qr-image-box" class="w-48 h-48 mx-auto bg-slate-100 border-2 border-dashed border-blue-400 rounded-2xl flex flex-col items-center justify-center text-blue-700 font-bold p-3">
+        <span class="text-[11px] text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full mb-1">โอนตรงเข้าร้าน</span>
         <span id="qr-amount-text" class="text-2xl font-extrabold"></span>
+        <span id="qr-shop-phone" class="text-xs text-slate-600 mt-1 font-medium"></span>
+        <span class="text-[10px] text-slate-400 mt-1">กรุณาตรวจยอดและแนบสลิปด้านล่าง</span>
       </div>
       <div class="text-left bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
         <label class="block text-xs font-semibold text-slate-700">แนบสลิปโอนเงิน (แนะนำเพื่อให้ร้านตรวจไว)</label>
@@ -1143,6 +1211,8 @@
       currentSatang = 0;
       document.getElementById("qr-order-id").textContent = `${orderId} • ${shop.id.toUpperCase()} (${shop.name})`;
       document.getElementById("qr-amount-text").textContent = `${totalAmount.toFixed(2)} บ.`;
+      const qrPhoneEl = document.getElementById("qr-shop-phone");
+      if (qrPhoneEl) qrPhoneEl.textContent = shop.phone ? `เบอร์ร้าน/พร้อมเพย์: ${shop.phone}` : "";
       document.getElementById("qr-modal").classList.remove("hidden");
     }
 
@@ -1719,6 +1789,7 @@
         approvalStatus: prev?.approvalStatus || "pending"
       };
       writeJSON(KEYS.riderProfile, profile);
+      syncRiderToFirestore(profile);
       document.getElementById("rider-reg-details").open = false;
       renderRiderView();
     }
@@ -2738,6 +2809,7 @@
         document.getElementById("admin-setting-new-pin").value = "";
       }
       saveAdSettings(s);
+      syncAdSettingsToFirestore(s);
       renderNewsAndAds();
       alert("บันทึกการตั้งค่าเรียบร้อยแล้วครับ");
     }
@@ -2750,6 +2822,7 @@
         const s = getAdSettings();
         s.lineQr = dataUrl;
         saveAdSettings(s);
+        syncAdSettingsToFirestore(s);
         renderAdminView();
       });
     }
@@ -2780,6 +2853,7 @@
           active: true
         });
         saveNewsAds(list);
+        syncNewsAdsToFirestore(list);
         document.getElementById("admin-item-tag").value = "";
         document.getElementById("admin-item-title").value = "";
         document.getElementById("admin-item-body").value = "";
@@ -2804,6 +2878,7 @@
       if (item) {
         item.active = !item.active;
         saveNewsAds(list);
+        syncNewsAdsToFirestore(list);
         renderAdminView();
         renderNewsAndAds();
       }
@@ -2813,6 +2888,7 @@
       if (!confirm("ต้องการลบรายการนี้ใช่ไหม?")) return;
       const list = getNewsAds().filter(x => x.id !== id);
       saveNewsAds(list);
+      syncNewsAdsToFirestore(list);
       renderAdminView();
       renderNewsAndAds();
     }
@@ -3048,7 +3124,167 @@
       }
     }
 
+    // ---------- SECURITY: ESCAPE HTML (XSS PROTECTION) ----------
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // ---------- RIDER TEST MODE & FIRESTORE SYNC ----------
+    function enableRiderTestMode() {
+      const box = document.getElementById("rider-demo-buttons");
+      if (!box) return;
+      if (box.classList.contains("hidden")) {
+        if (!confirm("เปิดปุ่มจำลองสถานะไรเดอร์สำหรับทดสอบใช่ไหม? (ในระบบจริงจะถูกอนุมัติจากหน้าแอดมินเท่านั้น)")) return;
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
+    }
+
+    async function syncRiderToFirestore(profile) {
+      if (!fbDb || !profile || !profile.id) return;
+      try {
+        await fbDb.collection("riders").doc(profile.id).set({
+          id: profile.id,
+          name: profile.name,
+          phone: profile.phone,
+          type: profile.type,
+          winOrPlate: profile.winOrPlate,
+          approvalStatus: profile.approvalStatus || "pending",
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn("syncRiderToFirestore failed:", err);
+      }
+    }
+
+    async function syncRiderStatusFromFirestore() {
+      const r = getRider();
+      if (!r || !r.id || !fbDb) return renderRiderView();
+      try {
+        const doc = await fbDb.collection("riders").doc(r.id).get();
+        if (doc.exists) {
+          const d = doc.data() || {};
+          if (d.approvalStatus) {
+            r.approvalStatus = d.approvalStatus;
+            writeJSON(KEYS.riderProfile, r);
+          }
+        }
+      } catch (err) {
+        console.warn("syncRiderStatusFromFirestore failed:", err);
+      }
+      renderRiderView();
+    }
+
+    async function loadAdminRidersList() {
+      const box = document.getElementById("admin-riders-list");
+      if (!box) return;
+      if (!fbDb) {
+        box.innerHTML = `<p class="text-rose-600">ยังไม่ได้เชื่อมต่อ Firebase Firestore</p>`;
+        return;
+      }
+      box.innerHTML = `<p class="text-slate-400">กำลังโหลดรายชื่อไรเดอร์...</p>`;
+      try {
+        const snap = await fbDb.collection("riders").get();
+        if (snap.empty) {
+          box.innerHTML = `<p class="text-slate-400">ยังไม่มีไรเดอร์ลงทะเบียนใน Firestore</p>`;
+          return;
+        }
+        const rows = [];
+        snap.forEach(doc => rows.push(doc.data()));
+        rows.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        box.innerHTML = rows.map(r => {
+          const st = r.approvalStatus || "pending";
+          const badgeCls = st === "approved" ? "bg-emerald-100 text-emerald-800" : (st === "suspended" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800");
+          const stLabel = st === "approved" ? "อนุมัติแล้ว" : (st === "suspended" ? "ระงับ" : "รออนุมัติ");
+          return `
+            <div class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-800">${escapeHtml(r.name)} <span class="font-normal text-slate-500">(${escapeHtml(r.type === "win" ? "วิน" : "อิสระ")}: ${escapeHtml(r.winOrPlate)})</span></div>
+                <div class="text-[11px] text-slate-500">โทร ${escapeHtml(r.phone)} • ID: ${escapeHtml(r.id)}</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${badgeCls}">${stLabel}</span>
+                <button onclick="adminSetRiderStatus('${escapeHtml(r.id)}','approved')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px]">อนุมัติ</button>
+                <button onclick="adminSetRiderStatus('${escapeHtml(r.id)}','pending')" class="px-2 py-1 rounded-lg bg-amber-500 text-white font-bold text-[10px]">รออนุมัติ</button>
+                <button onclick="adminSetRiderStatus('${escapeHtml(r.id)}','suspended')" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-bold text-[10px]">ระงับ</button>
+              </div>
+            </div>`;
+        }).join("");
+      } catch (err) {
+        box.innerHTML = `<p class="text-rose-600">โหลดไม่สำเร็จ: ${escapeHtml(err.message || err)}</p>`;
+      }
+    }
+
+    async function adminSetRiderStatus(riderId, status) {
+      if (!fbDb || !riderId) return;
+      try {
+        await fbDb.collection("riders").doc(riderId).set({ approvalStatus: status, updatedAt: Date.now() }, { merge: true });
+        loadAdminRidersList();
+      } catch (err) {
+        alert("อัปเดตสถานะไรเดอร์ไม่สำเร็จ: " + (err.message || err));
+      }
+    }
+
+    // ---------- FIRESTORE SYNC: NEWS/ADS & CONTACT SETTINGS ----------
+    function syncNewsAdsToFirestore(list) {
+      if (!fbDb) return;
+      fbDb.collection("appSettings").doc("newsAds").set({ items: list, updatedAt: Date.now() }, { merge: true }).catch(err => {
+        console.warn("newsAds sync failed:", err);
+      });
+    }
+
+    function syncAdSettingsToFirestore(s) {
+      if (!fbDb) return;
+      const safe = { phone: s.phone || "0805657899", lineText: s.lineText || "", lineQr: s.lineQr || "", updatedAt: Date.now() };
+      fbDb.collection("appSettings").doc("contact").set(safe, { merge: true }).catch(err => {
+        console.warn("contact settings sync failed:", err);
+      });
+    }
+
+    function loadNewsAdsAndContactRealtime() {
+      if (!fbDb) return;
+      fbDb.collection("appSettings").doc("newsAds").onSnapshot((doc) => {
+        if (doc.exists && Array.isArray(doc.data()?.items)) {
+          saveNewsAds(doc.data().items);
+          renderNewsAndAds();
+          if (currentRole === "admin") renderAdminView();
+        }
+      }, () => {});
+      fbDb.collection("appSettings").doc("contact").onSnapshot((doc) => {
+        if (doc.exists) {
+          const d = doc.data() || {};
+          const cur = getAdSettings();
+          saveAdSettings(Object.assign({}, cur, {
+            phone: d.phone || cur.phone || "0805657899",
+            lineText: d.lineText !== undefined ? d.lineText : cur.lineText,
+            lineQr: d.lineQr !== undefined ? d.lineQr : cur.lineQr
+          }));
+          renderNewsAndAds();
+          if (currentRole === "admin") renderAdminView();
+        }
+      }, () => {});
+    }
+
+    function copyFirestoreRules() {
+      const el = document.getElementById("firestore-rules-pre");
+      if (!el) return;
+      const text = el.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => alert("คัดลอก Firestore Rules เรียบร้อยแล้ว")).catch(() => alert("กรุณาเลือกคัดลอกข้อความด้วยตนเอง"));
+      } else {
+        alert("กรุณาเลือกคัดลอกข้อความด้วยตนเอง");
+      }
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
+      loadNewsAdsAndContactRealtime();
+      syncRiderStatusFromFirestore();
       loadAppLogo();
       loadAppBranding();
     });
