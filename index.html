@@ -157,6 +157,17 @@
                 <option value="60">โซน 5: พิเศษนอกโซนหลัก — 60 บ.</option>
               </select>
 
+              <!-- GPS Auto Distance Calculator (Optional, keeps zone fallback) -->
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2 mt-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-slate-700">คำนวณระยะจริงจากร้าน (ฟรี)</span>
+                  <button type="button" onclick="calcDeliveryByGPS()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">
+                    📍 ดึงตำแหน่งฉัน
+                  </button>
+                </div>
+                <p id="gps-fee-status" class="text-[11px] text-slate-500">กดปุ่มเพื่อคำนวณระยะ ร้าน → บ้านคุณ (เรท 10 บ./กม. ขั้นต่ำ 20 บ.)</p>
+              </div>
+
               <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
                 <input id="cart-rain-tip" type="checkbox" onchange="renderCart()" class="rounded text-blue-600">
                 ช่วยค่าน้ำมัน / ฝนตก (+10 บ. ให้ไรเดอร์เต็มๆ)
@@ -1266,6 +1277,7 @@ service cloud.firestore {
       selectedShopId = shopId;
       if (!skipRemoteFetch) {
         cart = [];
+        customerGpsLocation = null;
         loadShopMenusAndMediaLazy(shopId);
       }
       const shop = getShopById(shopId);
@@ -1326,12 +1338,81 @@ service cloud.firestore {
       renderCart();
     }
 
-    function clearCart() { cart = []; renderCart(); }
+    function clearCart() { cart = []; customerGpsLocation = null; const el = document.getElementById("gps-fee-status"); if (el) { el.textContent = "กดปุ่มเพื่อคำนวณระยะ ร้าน → บ้านคุณ (เรท 10 บ./กม. ขั้นต่ำ 20 บ.)"; el.className = "text-[11px] text-slate-500"; } renderCart(); }
 
     let currentSatang = 0;
     let currentDeliveryMode = "delivery"; // "delivery" | "pickup"
     let currentOnlineRidersCount = null;
     let riderHeartbeatTimer = null;
+
+    // ---------- GPS DISTANCE FEE (Haversine, Free, Zero API Cost) ----------
+    let customerGpsLocation = null; // { lat, lng, km, fee }
+
+    const DEFAULT_SHOP_COORDS = {
+      s001: { lat: 13.3611, lng: 100.9847 },
+      s002: { lat: 13.3650, lng: 100.9870 }
+    };
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const toRad = (deg) => deg * (Math.PI / 180);
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function calcDeliveryByGPS() {
+      const statusEl = document.getElementById("gps-fee-status");
+      const shop = getShopById(selectedShopId);
+      if (!shop) return;
+
+      const shopCoords = (shop.lat && shop.lng)
+        ? { lat: Number(shop.lat), lng: Number(shop.lng) }
+        : DEFAULT_SHOP_COORDS[shop.id];
+
+      if (!shopCoords) {
+        if (statusEl) statusEl.textContent = "ร้านนี้ยังไม่ได้ปักหมุดพิกัด กรุณาเลือกโซนด้านบนแทนครับ";
+        return;
+      }
+      if (!navigator.geolocation) {
+        if (statusEl) statusEl.textContent = "เบราว์เซอร์ไม่รองรับ GPS กรุณาเลือกโซนด้านบนครับ";
+        return;
+      }
+
+      if (statusEl) {
+        statusEl.textContent = "กำลังดึงพิกัด GPS...";
+        statusEl.className = "text-[11px] text-slate-500";
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const custLat = pos.coords.latitude;
+          const custLng = pos.coords.longitude;
+          const straightKm = haversineKm(shopCoords.lat, shopCoords.lng, custLat, custLng);
+          const roadKm = straightKm * 1.3;
+          const calcFee = Math.max(20, Math.ceil(roadKm) * 10);
+
+          customerGpsLocation = { lat: custLat, lng: custLng, km: Number(roadKm.toFixed(2)), fee: calcFee };
+
+          if (statusEl) {
+            statusEl.textContent = `✓ ระยะประมาณ ${roadKm.toFixed(1)} กม. → ค่าส่ง ${calcFee} บ. (เปลี่ยนโซนด้านบนหรือล้างตะกร้าเพื่อรีเซ็ต)`;
+            statusEl.className = "text-[11px] font-semibold text-emerald-700";
+          }
+          renderCart();
+        },
+        () => {
+          if (statusEl) {
+            statusEl.textContent = "ไม่สามารถเข้าถึงตำแหน่งได้ (อาจปิดสิทธิ์ GPS) กรุณาเลือกโซนด้านบนแทนครับ";
+            statusEl.className = "text-[11px] text-rose-600";
+          }
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
 
     function setDeliveryMode(mode) {
       currentDeliveryMode = mode === "pickup" ? "pickup" : "delivery";
@@ -1375,7 +1456,7 @@ service cloud.firestore {
 
       const foodTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
       const isPickup = currentDeliveryMode === "pickup";
-      const riderFee = isPickup ? 0 : (parseInt(document.getElementById("cart-zone").value, 10) || 30);
+      const riderFee = isPickup ? 0 : (customerGpsLocation ? customerGpsLocation.fee : (parseInt(document.getElementById("cart-zone").value, 10) || 30));
       const tipFee = isPickup ? 0 : (document.getElementById("cart-rain-tip").checked ? 10 : 0);
       const useSatang = document.getElementById("cart-satang").checked;
       if (useSatang && currentSatang === 0) currentSatang = (Math.floor(Math.random() * 89) + 10) / 100;
@@ -1397,7 +1478,7 @@ service cloud.firestore {
       const shop = getShopById(selectedShopId);
       const isPickup = currentDeliveryMode === "pickup";
       const foodTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
-      const riderFee = isPickup ? 0 : (parseInt(document.getElementById("cart-zone").value, 10) || 30);
+      const riderFee = isPickup ? 0 : (customerGpsLocation ? customerGpsLocation.fee : (parseInt(document.getElementById("cart-zone").value, 10) || 30));
       const tipFee = isPickup ? 0 : (document.getElementById("cart-rain-tip").checked ? 10 : 0);
       const useSatang = document.getElementById("cart-satang").checked;
       const satang = useSatang ? (Math.floor(Math.random() * 89) + 10) / 100 : 0;
@@ -1413,6 +1494,7 @@ service cloud.firestore {
         shopPhone: shop.phone,
         deliveryMode: currentDeliveryMode,
         customer: { name, phone, address: isPickup ? "รับเองที่ร้าน" : address },
+        customerLocation: isPickup ? null : (customerGpsLocation || null),
         items: cart.map(c => ({ name: c.name, qty: c.qty, price: c.price })),
         riderFee,
         tipFee,
@@ -2343,16 +2425,30 @@ service cloud.firestore {
         const orderRef = fbDb.collection("orders").doc(id);
         let riderNameForSpeech = "";
 
+        const localRider = getRider();
         await fbDb.runTransaction(async (transaction) => {
           const riderDoc = await transaction.get(riderRef);
           const orderDoc = await transaction.get(orderRef);
 
-          if (!riderDoc.exists)
-            throw new Error("ไม่พบข้อมูลบัญชีไรเดอร์");
           if (!orderDoc.exists)
             throw new Error("ไม่พบออเดอร์");
 
-          const rider = riderDoc.data();
+          let rider = riderDoc.exists ? riderDoc.data() : null;
+          if (!rider && localRider && localRider.approvalStatus === "approved") {
+            rider = {
+              uid: user.uid,
+              id: user.uid,
+              name: localRider.name || "ไรเดอร์",
+              phone: localRider.phone || "",
+              type: localRider.type || "win",
+              winOrPlate: localRider.winOrPlate || "",
+              approvalStatus: "approved"
+            };
+            transaction.set(riderRef, Object.assign({}, rider, { updatedAt: Date.now() }), { merge: true });
+          }
+          if (!rider)
+            throw new Error("ไม่พบข้อมูลบัญชีไรเดอร์");
+
           const order = orderDoc.data();
 
           if (rider.approvalStatus !== "approved")
