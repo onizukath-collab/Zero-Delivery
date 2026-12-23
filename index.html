@@ -133,6 +133,21 @@
             <div id="cart-items" class="space-y-2 text-sm text-slate-600">ยังไม่มีสินค้าในตะกร้า</div>
 
             <div class="border-t pt-3 space-y-2 text-sm">
+              <!-- Rider Online Status Banner -->
+              <div id="customer-rider-online-banner" class="rounded-xl px-3 py-2 text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                กำลังตรวจสอบจำนวนไรเดอร์ออนไลน์...
+              </div>
+
+              <!-- Delivery Mode Toggle -->
+              <div class="space-y-1">
+                <label class="block text-xs font-semibold text-slate-600">รูปแบบการรับสินค้า</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button type="button" id="mode-delivery-btn" onclick="setDeliveryMode('delivery')" class="py-2 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-600">🛵 ให้ไรเดอร์ส่ง</button>
+                  <button type="button" id="mode-pickup-btn" onclick="setDeliveryMode('pickup')" class="py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">🏪 รับเองที่ร้าน (0 บ.)</button>
+                </div>
+              </div>
+
+              <div id="cart-delivery-options" class="space-y-2">
               <label class="block text-xs font-semibold text-slate-600">โซนจัดส่ง (เหมาโซนบางปลาสร้อย–เฉลิมไทย)</label>
               <select id="cart-zone" onchange="renderCart()" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm">
                 <option value="20">โซน 1: ใกล้ร้าน (ไม่เกิน 1 กม.) — 20 บ.</option>
@@ -146,6 +161,7 @@
                 <input id="cart-rain-tip" type="checkbox" onchange="renderCart()" class="rounded text-blue-600">
                 ช่วยค่าน้ำมัน / ฝนตก (+10 บ. ให้ไรเดอร์เต็มๆ)
               </label>
+              </div>
               <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                 <input id="cart-satang" type="checkbox" onchange="renderCart()" checked class="rounded text-blue-600">
                 สุ่มเศษสตางค์กันยอดชน (ตรวจสอบง่าย)
@@ -200,6 +216,7 @@
             <h2 id="merch-shop-title" class="text-xl font-bold text-slate-800"></h2>
             <div class="flex flex-wrap items-center gap-3 mt-1">
               <p class="text-xs text-emerald-600 font-medium">● ล็อกอินค้างไว้ในเครื่องนี้แล้ว</p>
+              <span id="merch-rider-online-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">ไรเดอร์ออนไลน์: - คน</span>
               <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
                 <input id="sound-toggle" type="checkbox" checked class="rounded text-blue-600">
                 🔊 เปิดเสียงพูดแจ้งเตือน
@@ -253,6 +270,23 @@
               </div>
             </div>
           </div>
+          <!-- Payment QR Code & Bank Account -->
+          <div class="space-y-2 border-b pb-4">
+            <label class="block text-sm font-semibold">QR Code พร้อมเพย์ / บัญชีธนาคารร้านค้า (แสดงให้ลูกค้าโอนตรง)</label>
+            <div class="flex flex-wrap items-start gap-4">
+              <div id="merch-payment-qr-preview" class="w-28 h-28 rounded-2xl bg-slate-100 flex items-center justify-center text-xs text-slate-400 overflow-hidden border text-center p-1">ไม่มี QR ร้าน</div>
+              <div class="space-y-2 flex-1 min-w-[220px]">
+                <input type="file" accept="image/*" onchange="uploadShopMedia('paymentQr', this)" class="text-xs block">
+                <div class="flex flex-wrap gap-2">
+                  <input id="merch-payment-qr-url" type="url" placeholder="หรือวาง URL รูป QR พร้อมเพย์" class="flex-1 min-w-[180px] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                  <button type="button" onclick="saveShopMediaUrl('paymentQr')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">บันทึก URL</button>
+                  <button type="button" onclick="removeShopMedia('paymentQr')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-medium">ลบ QR</button>
+                </div>
+                <input id="merch-bank-info" type="text" placeholder="เช่น กสิกรไทย 123-4-56789-0 ชื่อบัญชี นายสมชาย" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                <button type="button" onclick="saveShopBankInfo()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">บันทึกข้อมูลบัญชีธนาคาร</button>
+              </div>
+            </div>
+          </div>
           <!-- Menu Management + Images -->
           <div class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -285,6 +319,7 @@
           <p id="rider-status-badge" class="text-xs mt-0.5 font-semibold text-amber-700">ยังไม่ได้ลงทะเบียนไรเดอร์</p>
         </div>
         <div class="flex flex-wrap gap-2 text-xs items-center">
+          <button type="button" id="rider-online-toggle-btn" onclick="toggleRiderOnline()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-bold border border-slate-300 hover:bg-slate-300">⚫ ออฟไลน์ / พักเบรก</button>
           <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium">อนุมัติโดยแอดมินเท่านั้น (Firestore)</span>
           <button type="button" onclick="syncRiderStatusFromFirestore()" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-semibold hover:bg-blue-100">รีเฟรชสถานะ</button>
           <button type="button" onclick="enableRiderTestMode()" class="px-2.5 py-1.5 rounded-lg bg-slate-50 text-slate-400 border border-slate-200 font-medium hover:text-slate-600" title="สำหรับทดสอบเท่านั้น">โหมดเทสต์</button>
@@ -591,7 +626,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="font-bold text-base text-slate-800">🛵 จัดการและอนุมัติไรเดอร์ (Firestore)</h3>
+              <h3 class="font-bold text-base text-slate-800">🛵 จัดการและอนุมัติไรเดอร์ (Firestore) <span id="admin-rider-online-count" class="ml-2 text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">ออนไลน์: - คน</span></h3>
               <p class="text-xs text-slate-500">อนุมัติ / ระงับ / รอตรวจสอบ จากคอลเลกชัน <code>riders/{riderId}</code> โดยตรง</p>
             </div>
             <button type="button" onclick="loadAdminRidersList()" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold hover:bg-blue-100">โหลดรายชื่อไรเดอร์</button>
@@ -645,6 +680,10 @@ service cloud.firestore {
       );
       allow delete: if isAdmin();
     }
+    match /system/{docId} {
+      allow read: if true;
+      allow write: if isAdmin() || request.auth != null;
+    }
     match /orders/{orderId} {
       allow read, create: if true;
       allow update: if isAdmin() || request.auth != null;
@@ -670,11 +709,13 @@ service cloud.firestore {
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-3 shadow-2xl">
       <h3 class="font-bold text-lg text-slate-800">โอนตรงเข้าร้าน (QR พร้อมเพย์)</h3>
       <p id="qr-order-id" class="text-xs font-mono text-slate-500"></p>
-      <div id="qr-image-box" class="w-48 h-48 mx-auto bg-slate-100 border-2 border-dashed border-blue-400 rounded-2xl flex flex-col items-center justify-center text-blue-700 font-bold p-3">
-        <span class="text-[11px] text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full mb-1">โอนตรงเข้าร้าน</span>
+      <div id="qr-image-box" class="w-56 mx-auto bg-slate-100 border-2 border-dashed border-blue-400 rounded-2xl flex flex-col items-center justify-center text-blue-700 font-bold p-3 space-y-1">
+        <span class="text-[11px] text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">โอนตรงเข้าร้าน</span>
+        <img id="qr-shop-img" src="" alt="QR พร้อมเพย์ร้านค้า" class="hidden w-40 h-40 object-contain rounded-xl bg-white border border-slate-200 p-1">
         <span id="qr-amount-text" class="text-2xl font-extrabold"></span>
-        <span id="qr-shop-phone" class="text-xs text-slate-600 mt-1 font-medium"></span>
-        <span class="text-[10px] text-slate-400 mt-1">กรุณาตรวจยอดและแนบสลิปด้านล่าง</span>
+        <span id="qr-shop-bank" class="hidden text-[11px] text-slate-700 font-semibold leading-snug"></span>
+        <span id="qr-shop-phone" class="text-xs text-slate-600 font-medium"></span>
+        <span class="text-[10px] text-slate-400">กรุณาตรวจยอดและแนบสลิปด้านล่าง</span>
       </div>
       <div class="text-left bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
         <label class="block text-xs font-semibold text-slate-700">แนบสลิปโอนเงิน (แนะนำเพื่อให้ร้านตรวจไว)</label>
@@ -854,11 +895,13 @@ service cloud.firestore {
       verified_calling_rider: "ยืนยันยอดแล้ว / กำลังเรียกไรเดอร์",
       rider_accepted: "ไรเดอร์รับงานแล้ว (กำลังไปที่ร้าน)",
       rider_picked_up: "ไรเดอร์ถึงร้าน / รับของแล้ว",
+      pickup_ready: "ทำเสร็จแล้ว (รอลูกค้ามารับที่ร้าน)",
+      picked_up_by_customer: "ลูกค้ามารับสินค้าแล้ว (ปิดบิล)",
       delivered: "ส่งถึงมือลูกค้าสำเร็จ",
       failed_delivery: "ปิดงานไม่สำเร็จ (มีปัญหา)",
       cancelled: "ยกเลิกออเดอร์"
     };
-    const isClosed = (status) => ["delivered", "failed_delivery", "cancelled"].includes(status);
+    const isClosed = (status) => ["delivered", "picked_up_by_customer", "failed_delivery", "cancelled"].includes(status);
 
     // Cross-tab sync
     window.addEventListener("storage", () => {
@@ -1136,6 +1179,28 @@ service cloud.firestore {
     function clearCart() { cart = []; renderCart(); }
 
     let currentSatang = 0;
+    let currentDeliveryMode = "delivery"; // "delivery" | "pickup"
+    let currentOnlineRidersCount = null;
+    let riderHeartbeatTimer = null;
+
+    function setDeliveryMode(mode) {
+      currentDeliveryMode = mode === "pickup" ? "pickup" : "delivery";
+      const dBtn = document.getElementById("mode-delivery-btn");
+      const pBtn = document.getElementById("mode-pickup-btn");
+      const dOpts = document.getElementById("cart-delivery-options");
+      const addrIn = document.getElementById("cust-address");
+      if (dBtn && pBtn) {
+        dBtn.className = currentDeliveryMode === "delivery"
+          ? "py-2 rounded-lg text-xs font-bold bg-blue-600 text-white border border-blue-600"
+          : "py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50";
+        pBtn.className = currentDeliveryMode === "pickup"
+          ? "py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white border border-emerald-600"
+          : "py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50";
+      }
+      if (dOpts) dOpts.classList.toggle("hidden", currentDeliveryMode === "pickup");
+      if (addrIn) addrIn.classList.toggle("hidden", currentDeliveryMode === "pickup");
+      renderCart();
+    }
     function renderCart() {
       const wrap = document.getElementById("cart-items");
       if (cart.length === 0) {
@@ -1159,15 +1224,18 @@ service cloud.firestore {
       `).join("");
 
       const foodTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
-      const riderFee = parseInt(document.getElementById("cart-zone").value, 10) || 30;
-      const tipFee = document.getElementById("cart-rain-tip").checked ? 10 : 0;
+      const isPickup = currentDeliveryMode === "pickup";
+      const riderFee = isPickup ? 0 : (parseInt(document.getElementById("cart-zone").value, 10) || 30);
+      const tipFee = isPickup ? 0 : (document.getElementById("cart-rain-tip").checked ? 10 : 0);
       const useSatang = document.getElementById("cart-satang").checked;
       if (useSatang && currentSatang === 0) currentSatang = (Math.floor(Math.random() * 89) + 10) / 100;
       if (!useSatang) currentSatang = 0;
 
       const grandTotal = foodTotal + riderFee + tipFee + currentSatang;
       document.getElementById("cart-total-display").textContent = `${grandTotal.toFixed(2)} บ.`;
-      document.getElementById("cart-breakdown").textContent = `รวมค่าสินค้า + ค่าส่งเหมาโซน${tipFee ? " + ค่าฝนตก/ทิป" : ""} เป็นยอดเดียว`;
+      document.getElementById("cart-breakdown").textContent = isPickup
+        ? "รับเองที่ร้าน • ฟรีค่าส่ง (โอนตรงเข้าร้าน)"
+        : `รวมค่าสินค้า + ค่าส่งเหมาโซน${tipFee ? " + ค่าฝนตก/ทิป" : ""} เป็นยอดเดียว`;
     }
 
     function placeOrder() {
@@ -1177,9 +1245,10 @@ service cloud.firestore {
       const address = document.getElementById("cust-address").value.trim() || "บางปลาสร้อย";
 
       const shop = getShopById(selectedShopId);
+      const isPickup = currentDeliveryMode === "pickup";
       const foodTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
-      const riderFee = parseInt(document.getElementById("cart-zone").value, 10) || 30;
-      const tipFee = document.getElementById("cart-rain-tip").checked ? 10 : 0;
+      const riderFee = isPickup ? 0 : (parseInt(document.getElementById("cart-zone").value, 10) || 30);
+      const tipFee = isPickup ? 0 : (document.getElementById("cart-rain-tip").checked ? 10 : 0);
       const useSatang = document.getElementById("cart-satang").checked;
       const satang = useSatang ? (Math.floor(Math.random() * 89) + 10) / 100 : 0;
       const totalAmount = Number((foodTotal + riderFee + tipFee + satang).toFixed(2));
@@ -1192,7 +1261,8 @@ service cloud.firestore {
         shopName: shop.name,
         shopSoi: shop.soi,
         shopPhone: shop.phone,
-        customer: { name, phone, address },
+        deliveryMode: currentDeliveryMode,
+        customer: { name, phone, address: isPickup ? "รับเองที่ร้าน" : address },
         items: cart.map(c => ({ name: c.name, qty: c.qty, price: c.price })),
         riderFee,
         tipFee,
@@ -1216,8 +1286,30 @@ service cloud.firestore {
 
       cart = [];
       currentSatang = 0;
+      const shopMedia = getMedia()[shop.id] || {};
       document.getElementById("qr-order-id").textContent = `${orderId} • ${shop.id.toUpperCase()} (${shop.name})`;
       document.getElementById("qr-amount-text").textContent = `${totalAmount.toFixed(2)} บ.`;
+      const qrImgEl = document.getElementById("qr-shop-img");
+      if (qrImgEl) {
+        const qrSrc = resolveMediaUrl(shopMedia.paymentQr || "");
+        if (qrSrc) {
+          qrImgEl.src = qrSrc;
+          qrImgEl.classList.remove("hidden");
+        } else {
+          qrImgEl.src = "";
+          qrImgEl.classList.add("hidden");
+        }
+      }
+      const qrBankEl = document.getElementById("qr-shop-bank");
+      if (qrBankEl) {
+        if (shopMedia.bankInfo) {
+          qrBankEl.textContent = shopMedia.bankInfo;
+          qrBankEl.classList.remove("hidden");
+        } else {
+          qrBankEl.textContent = "";
+          qrBankEl.classList.add("hidden");
+        }
+      }
       const qrPhoneEl = document.getElementById("qr-shop-phone");
       if (qrPhoneEl) qrPhoneEl.textContent = shop.phone ? `เบอร์ร้าน/พร้อมเพย์: ${shop.phone}` : "";
       document.getElementById("qr-modal").classList.remove("hidden");
@@ -1485,18 +1577,34 @@ service cloud.firestore {
                 </label>` : ""}
 
               <div class="flex flex-wrap gap-2 pt-1">
-                <button ${verifiedLocked ? "disabled" : ""} onclick="merchantVerifyOrder('${o.id}')"
-                  class="px-3.5 py-2 rounded-xl text-xs font-bold ${verifiedLocked ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-emerald-600 text-white hover:bg-emerald-700"}">
-                  ${verifiedLocked ? "✓ ยืนยันยอดแล้ว (ล็อก)" : "1. ยืนยันยอด & เรียกไรเดอร์"}
-                </button>
-                <button ${readyLocked ? "disabled" : ""} onclick="merchantFoodReady('${o.id}')"
-                  class="px-3.5 py-2 rounded-xl text-xs font-bold ${readyLocked ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-amber-500 text-white hover:bg-amber-600"}">
-                  ${o.foodReady ? "✓ ออเดอร์เสร็จแล้ว (ล็อก)" : "2. ออเดอร์เสร็จแล้ว"}
-                </button>
-                <button ${merchantConfirmRiderLocked ? "disabled" : ""} onclick="merchantMarkRiderAccepted('${o.id}')"
-                  class="px-3.5 py-2 rounded-xl text-xs font-bold ${merchantConfirmRiderLocked ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-blue-600 text-white hover:bg-blue-700"}">
-                  ${o.merchantConfirmedRiderPickup ? "✓ ร้านยืนยันไรเดอร์รับของแล้ว (ล็อก)" : "3. ร้านยืนยัน: ไรเดอร์รับออเดอร์ไปแล้ว"}
-                </button>
+                ${o.deliveryMode === "pickup" ? `
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 self-center">🏪 รับเองที่ร้าน (ฟรีค่าส่ง)</span>
+                  <button ${verifiedLocked ? "disabled" : ""} onclick="merchantVerifyPickupOrder('${o.id}')"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold ${verifiedLocked ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-emerald-600 text-white hover:bg-emerald-700"}">
+                    ${verifiedLocked ? "✓ ยืนยันยอดแล้ว" : "1. ยืนยันยอดเงินเข้า"}
+                  </button>
+                  <button ${readyLocked ? "disabled" : ""} onclick="merchantFoodReady('${o.id}')"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold ${readyLocked ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-amber-500 text-white hover:bg-amber-600"}">
+                    ${o.foodReady ? "✓ ทำเสร็จพร้อมรับแล้ว" : "2. ทำเสร็จพร้อมรับ"}
+                  </button>
+                  <button ${o.status === "pending_payment" || isClosed(o.status) ? "disabled" : ""} onclick="merchantCompletePickup('${o.id}')"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold ${o.status === "pending_payment" || isClosed(o.status) ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-blue-600 text-white hover:bg-blue-700"}">
+                    3. ลูกค้ามารับแล้ว (ปิดบิล)
+                  </button>
+                ` : `
+                  <button ${verifiedLocked ? "disabled" : ""} onclick="merchantVerifyOrder('${o.id}')"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold ${verifiedLocked ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-emerald-600 text-white hover:bg-emerald-700"}">
+                    ${verifiedLocked ? "✓ ยืนยันยอดแล้ว (ล็อก)" : "1. ยืนยันยอด & เรียกไรเดอร์"}
+                  </button>
+                  <button ${readyLocked ? "disabled" : ""} onclick="merchantFoodReady('${o.id}')"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold ${readyLocked ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-amber-500 text-white hover:bg-amber-600"}">
+                    ${o.foodReady ? "✓ ออเดอร์เสร็จแล้ว (ล็อก)" : "2. ออเดอร์เสร็จแล้ว"}
+                  </button>
+                  <button ${merchantConfirmRiderLocked ? "disabled" : ""} onclick="merchantMarkRiderAccepted('${o.id}')"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold ${merchantConfirmRiderLocked ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-blue-600 text-white hover:bg-blue-700"}">
+                    ${o.merchantConfirmedRiderPickup ? "✓ ร้านยืนยันไรเดอร์รับของแล้ว (ล็อก)" : "3. ร้านยืนยัน: ไรเดอร์รับออเดอร์ไปแล้ว"}
+                  </button>
+                `}
               </div>
             </div>`;
         }).join("");
@@ -1551,6 +1659,12 @@ service cloud.firestore {
       if (bUrlIn && media.banner && !media.banner.startsWith("data:")) bUrlIn.value = media.banner;
       const lUrlIn = document.getElementById("merch-logo-url");
       if (lUrlIn && media.logo && !media.logo.startsWith("data:")) lUrlIn.value = media.logo;
+      const qrPrev = document.getElementById("merch-payment-qr-preview");
+      if (qrPrev) qrPrev.innerHTML = media.paymentQr ? `<img src="${resolveMediaUrl(media.paymentQr)}" loading="lazy" class="w-full h-full object-contain bg-white">` : "ไม่มี QR ร้าน";
+      const qrUrlIn = document.getElementById("merch-payment-qr-url");
+      if (qrUrlIn && media.paymentQr && !media.paymentQr.startsWith("data:")) qrUrlIn.value = media.paymentQr;
+      const bankIn = document.getElementById("merch-bank-info");
+      if (bankIn) bankIn.value = media.bankInfo || "";
       const shopMenus = getShopMenus(shop);
       document.getElementById("merch-menu-media-list").innerHTML = shopMenus.map(m => {
         const img = media.menus?.[m.id];
@@ -1577,6 +1691,31 @@ service cloud.firestore {
 
     function toggleHistoryOrder(id) {
       expandedHistoryOrders[id] = !expandedHistoryOrders[id];
+      renderMerchantView();
+    }
+
+    function merchantVerifyPickupOrder(id) {
+      const orders = getOrders();
+      const o = orders.find(x => x.id === id);
+      if (!o || o.status !== "pending_payment") return;
+      o.status = "pickup_ready";
+      o.timestamps.verifiedAt = nowTime();
+      saveOrders(orders);
+      patchOrderInFirestore(o.id, { status: o.status, timestamps: o.timestamps });
+      speakThai(`ยืนยันยอดออเดอร์รับเองที่ร้าน ${id} เรียบร้อยค่ะ`);
+      renderMerchantView();
+    }
+
+    function merchantCompletePickup(id) {
+      const orders = getOrders();
+      const o = orders.find(x => x.id === id);
+      if (!o || isClosed(o.status)) return;
+      o.status = "picked_up_by_customer";
+      o.timestamps.deliveredAt = nowTime();
+      o.timestamps.closedAt = nowTime();
+      saveOrders(orders);
+      patchOrderInFirestore(o.id, { status: o.status, timestamps: o.timestamps });
+      speakThai(`ลูกค้ารับออเดอร์ ${id} ที่ร้านเรียบร้อย ปิดบิลแล้วค่ะ`);
       renderMerchantView();
     }
 
@@ -1701,7 +1840,8 @@ service cloud.firestore {
     function saveShopMediaUrl(type) {
       const shopId = localStorage.getItem(KEYS.merchantSession);
       if (!shopId) return;
-      const input = document.getElementById(type === "banner" ? "merch-banner-url" : "merch-logo-url");
+      const inputId = type === "banner" ? "merch-banner-url" : (type === "paymentQr" ? "merch-payment-qr-url" : "merch-logo-url");
+      const input = document.getElementById(inputId);
       const url = (input?.value || "").trim();
       if (!url) return alert("กรุณาวาง URL รูปภาพก่อนกดบันทึกครับ");
       const media = getMedia();
@@ -1741,6 +1881,18 @@ service cloud.firestore {
         syncShopMediaDocToFirestore(shopId, type, finalUrl);
         renderMerchantView();
       });
+    }
+
+    function saveShopBankInfo() {
+      const shopId = localStorage.getItem(KEYS.merchantSession);
+      if (!shopId) return;
+      const val = (document.getElementById("merch-bank-info")?.value || "").trim();
+      const media = getMedia();
+      if (!media[shopId]) media[shopId] = { menus: {} };
+      media[shopId].bankInfo = val;
+      saveMedia(media);
+      syncShopMediaDocToFirestore(shopId, "bankInfo", val);
+      alert("บันทึกข้อมูลบัญชีธนาคารเรียบร้อยแล้วครับ");
     }
 
     function removeShopMedia(type) {
@@ -1958,7 +2110,7 @@ service cloud.firestore {
         return;
       }
 
-      const active = orders.filter(o => ["verified_calling_rider", "rider_accepted", "rider_picked_up"].includes(o.status));
+      const active = orders.filter(o => o.deliveryMode !== "pickup" && ["verified_calling_rider", "rider_accepted", "rider_picked_up"].includes(o.status));
       if (active.length === 0) {
         container.innerHTML = `<div class="bg-white rounded-2xl border p-6 text-center text-sm text-slate-500">ยังไม่มีงานที่ร้านยืนยันยอดและเรียกไรเดอร์</div>`;
         return;
@@ -2627,6 +2779,8 @@ service cloud.firestore {
             if (!d || !d.slotKey || !d.url) return;
             if (d.slotKey === "banner") allMedia[shopId].banner = d.url;
             else if (d.slotKey === "logo") allMedia[shopId].logo = d.url;
+            else if (d.slotKey === "paymentQr") allMedia[shopId].paymentQr = d.url;
+            else if (d.slotKey === "bankInfo") allMedia[shopId].bankInfo = d.url;
             else allMedia[shopId].menus[d.slotKey] = d.url;
           });
           saveMedia(allMedia);
@@ -3455,11 +3609,135 @@ service cloud.firestore {
       }
     }
 
+    // ---------- RIDER ONLINE / STANDBY SYSTEM ----------
+    function updateRiderOnlineToggleUI(isOnline) {
+      const btn = document.getElementById("rider-online-toggle-btn");
+      if (!btn) return;
+      if (isOnline) {
+        btn.textContent = "🟢 พร้อมรับงาน (ออนไลน์)";
+        btn.className = "px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold border border-emerald-700 hover:bg-emerald-700 shadow-sm";
+      } else {
+        btn.textContent = "⚫ ออฟไลน์ / พักเบรก";
+        btn.className = "px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-bold border border-slate-300 hover:bg-slate-300";
+      }
+    }
+
+    async function setRiderOnlineState(nextOnline) {
+      const auth = await ensureFirebaseAuthInit();
+      const user = auth && auth.currentUser;
+      const r = getRider();
+      if (!user || !fbDb) {
+        alert("กรุณาเข้าสู่ระบบบัญชีไรเดอร์ก่อนเปิดสถานะออนไลน์ครับ");
+        return;
+      }
+      if (!r || r.approvalStatus !== "approved") {
+        alert("บัญชีไรเดอร์ต้องได้รับการอนุมัติจากแอดมินก่อนเปิดรับงานครับ");
+        return;
+      }
+      try {
+        await fbDb.collection("riders").doc(user.uid).set({
+          isOnline: !!nextOnline,
+          lastSeen: Date.now()
+        }, { merge: true });
+        r.isOnline = !!nextOnline;
+        r.lastSeen = Date.now();
+        writeJSON(KEYS.riderProfile, r);
+        updateRiderOnlineToggleUI(!!nextOnline);
+
+        if (riderHeartbeatTimer) {
+          clearInterval(riderHeartbeatTimer);
+          riderHeartbeatTimer = null;
+        }
+        if (nextOnline) {
+          riderHeartbeatTimer = setInterval(() => {
+            if (fbDb && auth.currentUser) {
+              fbDb.collection("riders").doc(auth.currentUser.uid).set({ lastSeen: Date.now() }, { merge: true }).catch(() => {});
+            }
+          }, 120000); // ทุก 2 นาที
+        }
+        await recomputeAndPublishRiderOnlineCount();
+      } catch (err) {
+        console.warn("setRiderOnlineState error:", err);
+        alert("อัปเดตสถานะออนไลน์ไม่สำเร็จ: " + (err.message || err));
+      }
+    }
+
+    function toggleRiderOnline() {
+      const r = getRider();
+      const cur = !!(r && r.isOnline);
+      setRiderOnlineState(!cur);
+    }
+
+    function updateRiderOnlineBadges(count) {
+      currentOnlineRidersCount = count;
+      const textGreen = `🟢 มีไรเดอร์พร้อมรับงาน: ${count} คน`;
+      const textRed = `🔴 ขณะนี้ยังไม่มีไรเดอร์ออนไลน์ (แนะนำเลือก "รับเองที่ร้าน")`;
+      const custBanner = document.getElementById("customer-rider-online-banner");
+      if (custBanner) {
+        if (count > 0) {
+          custBanner.textContent = textGreen;
+          custBanner.className = "rounded-xl px-3 py-2 text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200";
+        } else {
+          custBanner.textContent = textRed;
+          custBanner.className = "rounded-xl px-3 py-2 text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200";
+        }
+      }
+      const merchBadge = document.getElementById("merch-rider-online-badge");
+      if (merchBadge) {
+        merchBadge.textContent = `ไรเดอร์ออนไลน์: ${count} คน`;
+        merchBadge.className = count > 0
+          ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
+          : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
+      }
+      const adminBadge = document.getElementById("admin-rider-online-count");
+      if (adminBadge) {
+        adminBadge.textContent = `ออนไลน์: ${count} คน`;
+        adminBadge.className = count > 0
+          ? "ml-2 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
+          : "ml-2 text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
+      }
+    }
+
+    async function recomputeAndPublishRiderOnlineCount() {
+      if (!fbDb) return;
+      try {
+        const snap = await fbDb.collection("riders").get();
+        const now = Date.now();
+        let online = 0;
+        snap.forEach(doc => {
+          const d = doc.data() || {};
+          if (d.approvalStatus === "approved" && d.isOnline === true && (now - (d.lastSeen || 0)) < 5 * 60 * 1000) {
+            online += 1;
+          }
+        });
+        updateRiderOnlineBadges(online);
+        await fbDb.collection("system").doc("riderStatus").set({
+          onlineCount: online,
+          updatedAt: now
+        }, { merge: true }).catch(() => {});
+      } catch (err) {
+        console.warn("recomputeAndPublishRiderOnlineCount error:", err);
+      }
+    }
+
+    function listenPublicRiderStatus() {
+      if (!fbDb) return;
+      fbDb.collection("system").doc("riderStatus").onSnapshot((doc) => {
+        if (doc.exists) {
+          const d = doc.data() || {};
+          updateRiderOnlineBadges(Number(d.onlineCount) || 0);
+        }
+      }, () => {});
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       loadNewsAdsAndContactRealtime();
       syncRiderStatusFromFirestore();
       loadAppLogo();
       loadAppBranding();
+      listenPublicRiderStatus();
+      const r = getRider();
+      updateRiderOnlineToggleUI(!!(r && r.isOnline));
     });
 
   </script>
