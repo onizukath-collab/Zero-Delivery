@@ -53,7 +53,7 @@
       <!-- Category Pills (Single Row Horizontal Scroll) -->
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap pb-1">
         <button onclick="setCustomerMode('news')" id="cat-news" class="shrink-0 px-4 py-2 rounded-full text-sm font-semibold bg-blue-600 text-white shadow-sm">ข่าวสารชุมชน</button>
-        <button onclick="filterCategory('ทั้งหมด')" id="cat-ทั้งหมด" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">รวมร้านทั้งหมด (150+)</button>
+        <button onclick="filterCategory('ทั้งหมด')" id="cat-ทั้งหมด" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">รวมร้านทั้งหมด</button>
         <button onclick="filterCategory('ตามสั่ง')" id="cat-ตามสั่ง" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">อาหารตามสั่ง</button>
         <button onclick="filterCategory('ก๋วยเตี๋ยว')" id="cat-ก๋วยเตี๋ยว" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">ก๋วยเตี๋ยว</button>
         <button onclick="filterCategory('เครื่องดื่ม')" id="cat-เครื่องดื่ม" class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-50">กาแฟ & เครื่องดื่ม</button>
@@ -65,7 +65,7 @@
 
       <!-- Search Box (Outside Cart) -->
       <div id="customer-search-wrap" class="flex gap-2">
-        <input id="shop-search" type="text" placeholder="ค้นหาชื่อร้าน หรือเมนูอาหาร (เช่น ข้าวผัดปู, s001)..." oninput="onSearchShop(this.value)"
+        <input id="shop-search" type="text" placeholder="ค้นหาชื่อร้าน หรือเมนูอาหาร..." oninput="onSearchShop(this.value)"
           class="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         <button onclick="document.getElementById('shop-search').value=''; onSearchShop('');" class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-300">ล้าง</button>
       </div>
@@ -73,11 +73,11 @@
       <!-- MODE A: NEWS LANDING (No Cart, No Shops) -->
       <div id="customer-mode-news" class="space-y-4">
         <div class="bg-gradient-to-r from-blue-700 to-indigo-700 text-white rounded-2xl p-6 shadow-lg">
-          <span class="inline-block bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1 rounded-full mb-2">บางปลาสร้อย – เฉลิมไทย (150+ ร้านชุมชน)</span>
+          <span class="inline-block bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1 rounded-full mb-2">บางปลาสร้อย – เฉลิมไทย</span>
           <h2 id="hero-app-title" class="text-2xl sm:text-3xl font-extrabold mb-1">0% - ร้านได้เต็ม คนส่งได้ชัวร์</h2>
           <p class="text-blue-100 text-sm sm:text-base max-w-2xl">แพลตฟอร์มส่งของชุมชน 0% GP ไม่หักเปอร์เซ็นต์ร้านค้า ค่าส่งเหมา 5 โซน เงินค่าอาหารโอนตรงเข้าร้าน ยืนยันตัวตนไรเดอร์ครบทุกงาน</p>
           <div class="mt-4 flex flex-wrap gap-2">
-            <button onclick="filterCategory('ทั้งหมด')" class="bg-white text-blue-700 font-bold px-5 py-2.5 rounded-xl text-sm shadow hover:bg-blue-50">เลือกดูร้านค้าทั้ง 150+ ร้าน →</button>
+            <button onclick="filterCategory('ทั้งหมด')" class="bg-white text-blue-700 font-bold px-5 py-2.5 rounded-xl text-sm shadow hover:bg-blue-50">เลือกดูร้านค้าทั้งหมด →</button>
           </div>
         </div>
 
@@ -178,12 +178,12 @@
       <div id="merchant-login-card" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
         <div class="text-center">
           <h2 class="text-xl font-bold text-slate-800">เข้าสู่ระบบร้านค้า</h2>
-          <p class="text-xs text-slate-500 mt-1">กรอก Account รหัสร้าน (เช่น s001) และรหัส PIN ที่ได้รับจากแอดมิน • จำสถานะไว้ไม่ต้องล็อกอินใหม่</p>
+          <p class="text-xs text-slate-500 mt-1">กรอก Account รหัสร้าน (เช่น zs0001) และรหัส PIN ที่ได้รับจากแอดมิน • จำสถานะไว้ไม่ต้องล็อกอินใหม่</p>
         </div>
         <div class="space-y-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Account / รหัสร้าน</label>
-            <input id="login-shop-id" type="text" placeholder="เช่น s001 หรือ s001 - ข้าวผัดปูตู้แดง" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
+            <input id="login-shop-id" type="text" placeholder="เช่น zs0001" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน PIN</label>
@@ -367,7 +367,7 @@
 
 // Collection: orders/{orderId}
 {
-  shopId: "s001",
+  shopId: "zs0001",
   shopName: "ข้าวผัดปูตู้แดง",
   status: "rider_accepted", // verified_calling_rider | rider_accepted | rider_picked_up | delivered | failed_delivery | cancelled
   hasOwnRider: false, // ติ๊กถ้าร้านมีไรเดอร์พร้อมนำส่งอยู่แล้ว
@@ -521,8 +521,8 @@
               <textarea id="admin-item-body" rows="2" placeholder="กรอกรายละเอียดข่าวหรือโปรโมชัน..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">เปิดหน้าร้าน (ถ้ามี เช่น s001) หรือลิงก์ URL</label>
-              <input id="admin-item-link" type="text" placeholder="เช่น s001 หรือ https://..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">เปิดหน้าร้าน (ถ้ามี เช่น zs0001) หรือลิงก์ URL</label>
+              <input id="admin-item-link" type="text" placeholder="เช่น zs0001 หรือ https://..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">วันหมดอายุ (เว้นว่าง = แสดงตลอด)</label>
@@ -550,7 +550,7 @@
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
               <div class="font-bold text-xs text-slate-700">สร้าง / แก้ไขบัญชีร้านค้า & รหัส PIN</div>
               <div class="grid grid-cols-2 gap-2">
-                <input id="admin-auth-shop-id" type="text" placeholder="รหัสร้าน เช่น s002 หรือ s151" oninput="adminPrefillShopMeta()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+                <input id="admin-auth-shop-id" type="text" placeholder="เว้นว่างเพื่อสร้างรหัสถัดไปอัตโนมัติ เช่น zs0001" oninput="adminPrefillShopMeta()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
                 <select id="admin-shop-category" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs bg-white">
                   <option value="ตามสั่ง">อาหารตามสั่ง</option>
                   <option value="ก๋วยเตี๋ยว">ก๋วยเตี๋ยว</option>
@@ -580,6 +580,12 @@
               <div id="admin-auth-admin-msg" class="text-[11px] text-emerald-700 hidden"></div>
             </div>
           </div>
+        </div>
+
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-2">
+          <h3 class="font-bold text-sm text-rose-800">ล้างข้อมูลร้านค้าทดลองทั้งหมด</h3>
+          <p class="text-xs text-rose-700">ลบร้านค้าและเมนูใน Firestore รวมถึงข้อมูล PIN และสื่อของร้านค้า พร้อมล้างรายการร้านค้าในเครื่อง โดยเก็บประวัติคำสั่งซื้อและบัญชี Firebase Auth ไว้</p>
+          <button onclick="adminCleanupTestShops()" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">ยืนยันล้างร้านค้าทดลองทั้งหมด</button>
         </div>
 
         <!-- Existing List -->
@@ -688,25 +694,7 @@
   </footer>
 
   <script>
-    // ---------- SEED 52 SHOPS ----------
-    const CATEGORIES = ["ตามสั่ง", "ก๋วยเตี๋ยว", "เครื่องดื่ม", "ของหวาน", "ของชำ", "งานช่าง", "งานบริการ"];
-    const PRESET_NAMES = [
-      "ข้าวผัดปูตู้แดง", "ก๋วยเตี๋ยวเรือลุงหนวด", "กาแฟโบราณซอย 2", "ปาท่องโก๋เจ้าเก่าเฉลิมไทย", "ร้านชำเจ๊หมวย",
-      "ข้าวมันไก่บางปลาสร้อย", "บะหมี่เกี๊ยวหมูแดงเฮียตี๋", "ชานมไข่มุกมุมตึก", "บัวลอยไข่หวานหน้าวัด", "ผักสดตลาดเก่า"
-    ];
-    const TOTAL_SHOPS_TARGET = 150;
-    const SHOPS = Array.from({ length: TOTAL_SHOPS_TARGET }, (_, i) => {
-      const num = String(i + 1).padStart(3, "0");
-      const id = "s" + num;
-      const cat = CATEGORIES[i % CATEGORIES.length];
-      const name = PRESET_NAMES[i] || `ร้านชุมชนบางปลาสร้อย #${i + 1}`;
-      const menus = [
-        { id: `${id}-m1`, name: cat === "เครื่องดื่ม" ? "อเมริกาโน่เย็น" : (cat === "ของหวาน" ? "ขนมหวานรวมมิตร" : "เมนูเด็ดประจำร้าน จานใหญ่"), price: 50 + (i % 4) * 10 },
-        { id: `${id}-m2`, name: cat === "เครื่องดื่ม" ? "ชาไทยเข้มข้น" : (cat === "ของชำ" ? "ชุดของใช้ประจำวัน" : "เมนูพิเศษเพิ่มเครื่อง"), price: 65 + (i % 3) * 10 }
-      ];
-      return { id, name, category: cat, soi: `ซอยบางปลาสร้อย ${(i % 12) + 1}`, phone: `081-000-${String(1000 + i)}`, menus };
-    });
-
+    // ---------- SHOPS: NO DEMO DATA; REAL SHOPS ARE LOADED FROM FIRESTORE ----------
     // ---------- STATE & STORAGE KEYS ----------
     const KEYS = {
       orders: "zd_orders_v21",
@@ -1272,10 +1260,10 @@
     async function merchantLogin() {
       const rawId = document.getElementById("login-shop-id").value.trim().toLowerCase();
       const pin = document.getElementById("login-shop-pin").value.trim();
-      const match = rawId.match(/s\d{3}/);
-      const shopId = match ? match[0] : rawId;
+      const match = rawId.match(/zs\d{4}/i);
+      const shopId = match ? match[0].toLowerCase() : rawId;
       const shop = getShopById(shopId);
-      if (!shop) return alert("ไม่พบรหัสร้าน เช่น s001 - s150 หรือสร้างบัญชีในหน้าแอดมินก่อน");
+      if (!shop) return alert("ไม่พบรหัสร้าน กรุณาตรวจสอบรหัส เช่น zs0001 หรือสร้างบัญชีในหน้าแอดมินก่อน");
       if (!pin) return alert("กรุณากรอกรหัส PIN ร้านค้า");
 
       let ok = false;
@@ -1970,9 +1958,9 @@
         id: "ad_demo_1",
         type: "ad_hero",
         tag: "โฆษณาเด่น • ร้านแนะนำ",
-        title: "ข้าวผัดปูตู้แดง (s001) — ผัดร้อนๆ เนื้อปูแน่นๆ!",
+        title: "ข้าวผัดปูตู้แดง (zs0001) — ผัดร้อนๆ เนื้อปูแน่นๆ!",
         body: "โปรพิเศษสั่งผ่าน 0% แถมน้ำซุปฟรีทุกกล่อง ส่งตรงบางปลาสร้อย–เฉลิมไทย ไม่มีบวกเพิ่ม 0% GP",
-        link: "s001",
+        link: "zs0001",
         expire: "",
         image: "",
         active: true
@@ -1981,9 +1969,9 @@
         id: "ad_demo_2",
         type: "ad_card",
         tag: "โฆษณา • ฝากร้าน",
-        title: "ก๋วยเตี๋ยวเรือลุงหนวด (s002)",
+        title: "ก๋วยเตี๋ยวเรือลุงหนวด (zs0002)",
         body: "น้ำตกสูตรเด็ด เข้มข้นไม่ต้องปรุง พิเศษหมูตุ๋นนุ่มละลายในปาก เปิดทุกวัน 09.00–17.00 น. สั่งเลย!",
-        link: "s002",
+        link: "zs0002",
         expire: "",
         image: "",
         active: true
@@ -1992,9 +1980,9 @@
         id: "ad_demo_3",
         type: "ad_card",
         tag: "โฆษณา • เครื่องดื่ม",
-        title: "กาแฟโบราณซอย 2 (s003) — ซื้อ 2 แก้วฟรีไข่มุก",
+        title: "กาแฟโบราณซอย 2 (zs0003) — ซื้อ 2 แก้วฟรีไข่มุก",
         body: "กาแฟเข้ม ชาไทยหอมมัน ชงแก้วต่อแก้ว เหมาะกับอากาศร้อนๆ กดสั่งได้ทันที ค่าส่งเหมาโซนเบาๆ",
-        link: "s003",
+        link: "zs0003",
         expire: "",
         image: "",
         active: true
@@ -2044,7 +2032,8 @@
 
     const getNewsAds = () => {
       const list = readJSON(KEYS.newsAds, null);
-      return Array.isArray(list) ? list : DEFAULT_NEWS;
+      const source = Array.isArray(list) ? list : DEFAULT_NEWS;
+      return source.filter(item => !/^ad_demo_[1-4]$/.test(String(item.id || "")));
     };
     const saveNewsAds = (list) => writeJSON(KEYS.newsAds, list);
 
@@ -2067,7 +2056,7 @@
     function openNewsLink(link) {
       if (!link) return;
       const trimmed = link.trim();
-      if (/^s\d{3}$/i.test(trimmed)) {
+      if (/^zs\d{4}$/i.test(trimmed)) {
         openShop(trimmed.toLowerCase());
       } else if (trimmed.startsWith("tel:")) {
         window.location.href = trimmed;
@@ -2077,34 +2066,33 @@
     }
 
 
-    // ---------- CUSTOM / RENAMED SHOPS (Prevent silent overwrite of unused preset shops) ----------
+    // ---------- REAL SHOPS ONLY (IDs: zs + 4 digits) ----------
     const CUSTOM_SHOPS_KEY = "zd_custom_shops_v1";
-    const getCustomShops = () => readJSON(CUSTOM_SHOPS_KEY, {});
+    const getCustomShops = () => {
+      const raw = readJSON(CUSTOM_SHOPS_KEY, {});
+      const clean = {};
+      Object.keys(raw || {}).forEach(id => {
+        if (/^zs\d{4}$/.test(id)) clean[id] = raw[id];
+      });
+      return clean;
+    };
     const saveCustomShops = (m) => writeJSON(CUSTOM_SHOPS_KEY, m);
 
     function getShopById(shopId) {
       const id = String(shopId || "").trim().toLowerCase();
-      const base = SHOPS.find(s => s.id === id);
-      const custom = getCustomShops()[id];
-      if (!base && !custom) return null;
-      return Object.assign({}, base || { id, category: "ตามสั่ง", soi: "บางปลาสร้อย", phone: "", menus: [] }, custom || {});
+      if (!/^zs\d{4}$/.test(id)) return null;
+      const shop = getCustomShops()[id];
+      return shop ? Object.assign({ id, category: "ตามสั่ง", soi: "", phone: "", menus: [] }, shop) : null;
     }
 
     function getAllShopsMerged() {
-      const customMap = getCustomShops();
-      const merged = SHOPS.map(s => customMap[s.id] ? Object.assign({}, s, customMap[s.id]) : s);
-      Object.keys(customMap).forEach(id => {
-        if (!merged.some(s => s.id === id)) {
-          merged.push(Object.assign({ id, category: "ตามสั่ง", soi: "บางปลาสร้อย", phone: "", menus: [] }, customMap[id]));
-        }
-      });
-      return merged;
+      return Object.values(getCustomShops()).filter(shop => shop && /^zs\d{4}$/.test(shop.id || ""));
     }
 
     function adminPrefillShopMeta() {
       const rawId = (document.getElementById("admin-auth-shop-id")?.value || "").trim().toLowerCase();
-      const match = rawId.match(/s\d{3}/);
-      const shopId = match ? match[0] : rawId;
+      const match = rawId.match(/zs\d{4}/i);
+      const shopId = match ? match[0].toLowerCase() : rawId;
       const shop = getShopById(shopId);
       if (!shop) return;
       const nameEl = document.getElementById("admin-shop-name");
@@ -2117,10 +2105,37 @@
       if (phoneEl && !phoneEl.dataset.userEdited) phoneEl.value = shop.phone || "";
     }
 
+    async function getNextShopId() {
+      let maxNumber = 0;
+      const localMap = getCustomShops();
+      Object.keys(localMap).forEach(id => {
+        const m = id.match(/^zs(\d{4})$/);
+        if (m) maxNumber = Math.max(maxNumber, Number(m[1]));
+      });
+      if (fbDb) {
+        const snap = await fbDb.collection("shops").get();
+        snap.docs.forEach(doc => {
+          const m = String(doc.id || "").toLowerCase().match(/^zs(\d{4})$/);
+          if (m) maxNumber = Math.max(maxNumber, Number(m[1]));
+        });
+      }
+      if (maxNumber >= 9999) throw new Error("รหัสร้านเต็มถึง zs9999 แล้ว");
+      return "zs" + String(maxNumber + 1).padStart(4, "0");
+    }
+
     async function adminSaveShopAccount() {
-      const rawId = (document.getElementById("admin-auth-shop-id")?.value || "").trim().toLowerCase();
-      const match = rawId.match(/s\d{3}/);
-      const shopId = match ? match[0] : rawId;
+      const idInput = document.getElementById("admin-auth-shop-id");
+      const rawId = (idInput?.value || "").trim().toLowerCase();
+      const match = rawId.match(/zs\d{4}/i);
+      let shopId = match ? match[0].toLowerCase() : rawId;
+      if (!shopId) {
+        try {
+          shopId = await getNextShopId();
+          if (idInput) idInput.value = shopId;
+        } catch (err) {
+          return alert("สร้างรหัสร้านถัดไปไม่สำเร็จ: " + (err.message || err));
+        }
+      }
       const name = (document.getElementById("admin-shop-name")?.value || "").trim();
       const category = (document.getElementById("admin-shop-category")?.value || "ตามสั่ง").trim();
       const soi = (document.getElementById("admin-shop-soi")?.value || "บางปลาสร้อย").trim();
@@ -2128,20 +2143,14 @@
       const pin = (document.getElementById("admin-auth-shop-pin")?.value || "").trim();
       const msg = document.getElementById("admin-auth-shop-msg");
 
-      if (!/^s\d{3,}$/.test(shopId)) {
-        return alert("กรุณากรอกรหัสร้าน เช่น s002 หรือ s151");
+      if (!/^zs\d{4}$/.test(shopId)) {
+        return alert("กรุณากรอกรหัสร้านรูปแบบ zs0001 (zs ตามด้วยตัวเลข 4 หลัก)");
       }
       if (!name) {
         return alert("กรุณากรอกชื่อร้านค้าก่อนบันทึกครับ");
       }
 
-      const existingBase = SHOPS.find(s => s.id === shopId);
       const existingCustom = getCustomShops()[shopId];
-      if (existingBase && !existingCustom && existingBase.name !== name) {
-        const okConfirm = confirm(`รหัส ${shopId.toUpperCase()} มีชื่อเดิมคือ "${existingBase.name}" ต้องการเปลี่ยนชื่อเป็น "${name}" ใช่ไหม? (หากไม่อยากทับ ให้ใช้รหัสใหม่เช่น s151)`);
-        if (!okConfirm) return;
-      }
-
       const map = getCustomShops();
       map[shopId] = Object.assign({}, existingCustom || {}, { id: shopId, name, category, soi, phone, updatedAt: Date.now() });
       saveCustomShops(map);
@@ -2425,8 +2434,9 @@
           const map = getCustomShops();
           snap.forEach((doc) => {
             const d = doc.data();
-            if (d && d.id && d.name) {
-              map[d.id] = Object.assign({}, map[d.id] || {}, d);
+            if (d && d.id && d.name && /^zs\d{4}$/.test(String(d.id).toLowerCase())) {
+              const id = String(d.id).toLowerCase();
+              map[id] = Object.assign({}, map[id] || {}, d, { id });
             }
           });
           saveCustomShops(map);
@@ -2541,6 +2551,59 @@
   }
 }
 
+    async function adminCleanupTestShops() {
+      const auth = await ensureFirebaseAuthInit();
+      const user = auth && auth.currentUser;
+      if (!user || String(user.email || "").toLowerCase() !== String(ADMIN_AUTH_EMAIL || "").toLowerCase()) {
+        return alert("กรุณาเข้าสู่ระบบด้วยบัญชี Firebase Auth ของแอดมินก่อนล้างข้อมูลครับ");
+      }
+      if (!fbDb) return alert("ยังไม่ได้เชื่อมต่อ Firestore");
+      try {
+        const cleanupFlag = await fbDb.collection("appSettings").doc("shopCleanupV1").get();
+        if (cleanupFlag.exists && cleanupFlag.data()?.completed) {
+          return alert("ระบบล้างร้านค้าทดลองถูกดำเนินการแล้ว ปุ่มนี้จะไม่ลบร้านค้าใหม่ที่สมัครภายหลังครับ");
+        }
+      } catch (checkErr) {
+        return alert("ตรวจสอบสถานะการล้างข้อมูลไม่สำเร็จ: " + (checkErr.message || checkErr));
+      }
+      if (!confirm("ยืนยันลบร้านค้าทดลองทั้งหมดจาก Firestore ใช่ไหม?\n\nจะลบ: shops ทั้งหมด, เมนูใต้ร้าน, shopAuth และ shopMedia\nจะเก็บ: orders/ประวัติคำสั่งซื้อ และบัญชีผู้ใช้ Firebase Auth\n\nการลบนี้ไม่สามารถย้อนกลับได้")) return;
+
+      const commitDeletes = async (refs) => {
+        for (let i = 0; i < refs.length; i += 450) {
+          const batch = fbDb.batch();
+          refs.slice(i, i + 450).forEach(ref => batch.delete(ref));
+          await batch.commit();
+        }
+      };
+      try {
+        const shopSnap = await fbDb.collection("shops").get();
+        const refsToDelete = [];
+        for (const shopDoc of shopSnap.docs) {
+          const menuSnap = await shopDoc.ref.collection("menus").get();
+          menuSnap.docs.forEach(doc => refsToDelete.push(doc.ref));
+          refsToDelete.push(shopDoc.ref);
+        }
+        const authSnap = await fbDb.collection("shopAuth").get();
+        authSnap.docs.forEach(doc => refsToDelete.push(doc.ref));
+        const mediaSnap = await fbDb.collection("shopMedia").get();
+        mediaSnap.docs.forEach(doc => refsToDelete.push(doc.ref));
+        await commitDeletes(refsToDelete);
+        await fbDb.collection("appSettings").doc("shopCleanupV1").set({
+          completed: true,
+          completedAt: Date.now(),
+          completedBy: user.email || "admin"
+        }, { merge: true });
+        localStorage.removeItem(CUSTOM_SHOPS_KEY);
+        localStorage.removeItem(KEYS.customMenus);
+        saveNewsAds(getNewsAds());
+        alert(`ล้างข้อมูลร้านค้าทดลองเรียบร้อยแล้ว\nลบร้านค้า ${shopSnap.size} ร้าน และข้อมูลที่เกี่ยวข้อง\nประวัติคำสั่งซื้อและบัญชี Firebase Auth ยังคงอยู่`);
+        location.reload();
+      } catch (err) {
+        console.error("adminCleanupTestShops failed:", err);
+        alert("ล้างข้อมูลไม่สำเร็จ: " + (err && err.message ? err.message : err) + "\nตรวจสอบ Firestore Rules และสิทธิ์แอดมินอีกครั้งครับ");
+      }
+    }
+
     function adminLogout() {
       localStorage.removeItem(KEYS.adminSession);
       if (fbAuth && fbAuth.currentUser) {
@@ -2553,10 +2616,10 @@
       const rawId = (document.getElementById("admin-auth-shop-id").value || "").trim().toLowerCase();
       const pin = (document.getElementById("admin-auth-shop-pin").value || "").trim();
       const msg = document.getElementById("admin-auth-shop-msg");
-      const match = rawId.match(/s\d{3}/);
-      const shopId = match ? match[0] : rawId;
-      if (!shopId || !getShopById(shopId)) {
-        return alert("กรุณากรอกรหัสร้านให้ถูกต้อง เช่น s001 - s150");
+      const match = rawId.match(/zs\d{4}/i);
+      const shopId = match ? match[0].toLowerCase() : rawId;
+      if (!/^zs\d{4}$/.test(shopId) || !getShopById(shopId)) {
+        return alert("ไม่พบร้านนี้ในระบบ กรุณาบันทึกข้อมูลร้านก่อนตั้ง PIN (รูปแบบ zs0001)");
       }
       if (!pin || pin.length < 4) {
         return alert("กรุณาตั้งรหัส PIN อย่างน้อย 4 ตัวอักษรครับ");
