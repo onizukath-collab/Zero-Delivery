@@ -610,6 +610,16 @@
               <input id="admin-auth-shop-pin" type="password" placeholder="รหัส PIN ใหม่ (เว้นว่างได้ถ้าแก้แค่ชื่อ/หมวด)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
               <button onclick="adminSaveShopAccount()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg text-xs">บันทึกบัญชีร้านค้า & PIN ลง Firestore</button>
               <div id="admin-auth-shop-msg" class="text-[11px] text-emerald-700 hidden"></div>
+              <div class="border-t border-slate-200 pt-3 mt-2 space-y-2">
+                <div class="font-bold text-xs text-rose-700">ลบร้านค้าตามรหัส (เช่น S005)</div>
+                <div class="flex gap-2">
+                  <input id="admin-delete-shop-id" type="text" placeholder="กรอกรหัสร้าน เช่น S005" oninput="adminPreviewDeleteShop()" class="flex-1 border border-rose-300 rounded-lg px-3 py-2 text-xs bg-white uppercase">
+                  <button type="button" onclick="adminDeleteShop(false)" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-300 hover:bg-rose-100 font-bold text-xs shrink-0">ลบในเครื่อง</button>
+                  <button type="button" onclick="adminDeleteShop(true)" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shrink-0">ลบถาวร</button>
+                </div>
+                <div id="admin-delete-shop-preview" class="text-[11px] text-slate-500 hidden"></div>
+                <div id="admin-delete-shop-msg" class="text-[11px] text-rose-700 hidden"></div>
+              </div>
             </div>
 
             <!-- Admin PIN (Firestore) - Hidden in v13: Admin uses Firebase Auth (onizukath@gmail.com) -->
@@ -2656,15 +2666,110 @@ service cloud.firestore {
       return Object.assign({}, base || { id, category: "ตามสั่ง", soi: "บางปลาสร้อย", phone: "", menus: [] }, custom || {});
     }
 
+    const HIDDEN_SHOPS_KEY = "zd_hidden_shops_v1";
+    const getHiddenShops = () => readJSON(HIDDEN_SHOPS_KEY, []);
+    const saveHiddenShops = (arr) => writeJSON(HIDDEN_SHOPS_KEY, Array.from(new Set((arr || []).map(x => String(x || "").trim().toLowerCase()).filter(Boolean))));
+
     function getAllShopsMerged() {
       const customMap = getCustomShops();
+      const hiddenSet = new Set(getHiddenShops());
       const merged = SHOPS.map(s => customMap[s.id] ? Object.assign({}, s, customMap[s.id]) : s);
       Object.keys(customMap).forEach(id => {
         if (!merged.some(s => s.id === id)) {
           merged.push(Object.assign({ id, category: "ตามสั่ง", soi: "บางปลาสร้อย", phone: "", menus: [] }, customMap[id]));
         }
       });
-      return merged;
+      return merged.filter(s => !hiddenSet.has(String(s.id || "").toLowerCase()));
+    }
+
+    function adminPreviewDeleteShop() {
+      const raw = (document.getElementById("admin-delete-shop-id")?.value || "").trim().toLowerCase();
+      const match = raw.match(/s\d{3,}/);
+      const shopId = match ? match[0] : raw;
+      const box = document.getElementById("admin-delete-shop-preview");
+      if (!box) return;
+      if (!shopId) { box.classList.add("hidden"); box.textContent = ""; return; }
+      const shop = getShopById(shopId);
+      const isBase = SHOPS.some(s => s.id === shopId);
+      const isCustom = !!getCustomShops()[shopId];
+      const isHidden = getHiddenShops().includes(shopId);
+      box.classList.remove("hidden");
+      if (!shop) {
+        box.textContent = `ไม่พบรหัส ${shopId.toUpperCase()} ในรายการปัจจุบัน (ยังสั่งลบเอกสาร Firestore เผื่อค้างได้)`;
+      } else {
+        const src = [isBase ? "ตั้งต้น" : "", isCustom ? "กำหนดเอง" : "", isHidden ? "ซ่อนอยู่" : ""].filter(Boolean).join("+");
+        box.textContent = `พบ: ${shop.id.toUpperCase()} — ${shop.name} (${shop.category || "-"}) [${src || "ปกติ"}]`;
+      }
+    }
+
+    async function adminDeleteShop(deleteFirestore) {
+      const raw = (document.getElementById("admin-delete-shop-id")?.value || "").trim().toLowerCase();
+      const match = raw.match(/s\d{3,}/);
+      const shopId = match ? match[0] : raw;
+      const msgEl = document.getElementById("admin-delete-shop-msg");
+      if (!/^s\d{3,}$/.test(shopId)) {
+        return alert("กรุณากรอกรหัสร้านให้ถูกต้อง เช่น S005 หรือ s005");
+      }
+      if (shopId === "s001" || shopId === "s002") {
+        return alert("สงวนไว้: ไม่สามารถลบ S001 และ S002 จากปุ่มนี้ได้");
+      }
+      const shop = getShopById(shopId);
+      const label = shop ? `${shop.id.toUpperCase()} (${shop.name})` : shopId.toUpperCase();
+      const modeText = deleteFirestore ? "ลบถาวรจากเครื่องและ Firestore" : "ลบจากเครื่องนี้";
+      if (!confirm(`ยืนยัน${modeText} ร้าน ${label} ใช่ไหม?`)) return;
+
+      // 1. Remove from custom shops & custom menus & media
+      const customShops = getCustomShops();
+      delete customShops[shopId];
+      saveCustomShops(customShops);
+
+      const customMenus = getCustomMenus();
+      delete customMenus[shopId];
+      saveCustomMenus(customMenus);
+
+      const media = getMedia();
+      delete media[shopId];
+      saveMedia(media);
+
+      // 2. If it's a preset shop in SHOPS array, hide it locally so it disappears from list
+      if (SHOPS.some(s => s.id === shopId)) {
+        const hidden = getHiddenShops();
+        hidden.push(shopId);
+        saveHiddenShops(hidden);
+      }
+
+      const notes = ["เครื่อง"];
+      if (deleteFirestore && fbDb) {
+        try {
+          await Promise.all([
+            fbDb.collection("shops").doc(shopId).delete().catch(() => {}),
+            fbDb.collection("shopAuth").doc(shopId).delete().catch(() => {})
+          ]);
+          const mediaSnap = await fbDb.collection("shopMedia").where("shopId", "==", shopId).get().catch(() => null);
+          if (mediaSnap && !mediaSnap.empty) {
+            await Promise.all(mediaSnap.docs.map(d => d.ref.delete().catch(() => {})));
+          }
+          const menusSnap = await fbDb.collection("shops").doc(shopId).collection("menus").get().catch(() => null);
+          if (menusSnap && !menusSnap.empty) {
+            await Promise.all(menusSnap.docs.map(d => d.ref.delete().catch(() => {})));
+          }
+          notes.push("Firestore");
+        } catch (err) {
+          console.warn("adminDeleteShop firestore error:", err);
+          notes.push("Firestore (มีบางส่วนขัดข้อง)");
+        }
+      }
+
+      if (selectedShopId === shopId) {
+        selectedShopId = null;
+        setCustomerMode("news");
+      }
+      if (currentCustomerMode === "list") renderShopGrid();
+      if (msgEl) {
+        msgEl.textContent = `✓ ลบ ${shopId.toUpperCase()} ออกจาก ${notes.join(" + ")} เรียบร้อยแล้ว`;
+        msgEl.classList.remove("hidden");
+      }
+      adminPreviewDeleteShop();
     }
 
     function adminPrefillShopMeta() {
