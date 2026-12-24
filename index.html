@@ -35,6 +35,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
   <div id="app-loading" style="position:fixed;inset:0;z-index:9998;background:#1d4ed8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;">กำลังโหลด...</div>
@@ -255,6 +256,7 @@
                 🔊 เปิดเสียงพูดแจ้งเตือน
               </label>
               <button onclick="speakThai('ทดสอบระบบเสียงพูดแจ้งเตือน ซีโร่ เดลิเวอรี่ พร้อมใช้งานค่ะ')" class="text-[11px] bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-lg font-semibold hover:bg-indigo-100">ทดสอบเสียงพูด</button>
+              <button type="button" onclick="enablePush('shop')" class="text-[11px] bg-amber-400 text-slate-900 px-2 py-0.5 rounded-lg font-bold">🔔 เปิดแจ้งเตือน</button>
             </div>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -367,6 +369,7 @@
         </div>
         <div class="flex flex-wrap gap-2 text-xs items-center">
           <button type="button" id="rider-online-toggle-btn" onclick="toggleRiderOnline()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-bold border border-slate-300 hover:bg-slate-300">⚫ ออฟไลน์ / พักเบรก</button>
+          <button type="button" onclick="enablePush('rider')" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 font-bold">🔔 เปิดแจ้งเตือน</button>
           <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium">อนุมัติโดยแอดมินเท่านั้น (Firestore)</span>
           <button type="button" onclick="syncRiderStatusFromFirestore()" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-semibold hover:bg-blue-100">รีเฟรชสถานะ</button>
           <button type="button" onclick="riderLogout()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold hover:bg-rose-100">สลับบัญชี / ออก</button>
@@ -446,17 +449,7 @@
           <h2 class="text-xl font-bold text-slate-800">เข้าสู่ระบบแอดมิน</h2>
           <p class="text-xs text-slate-500 mt-1">จัดการข่าวสารชุมชน • พื้นที่โฆษณา • คิวอาร์โค้ด LINE</p>
         </div>
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลแอดมิน (Gmail หรืออีเมลใน Firebase Auth)</label>
-            <input id="admin-email-input" type="email" value="onizukath@gmail.com" placeholder="เช่น onizukath@gmail.com" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่านแอดมิน</label>
-            <input id="admin-pin-input" type="password" placeholder="กรอกรหัสผ่านแอดมิน" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
-          </div>
-          <button onclick="adminLogin()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl">เข้าสู่ระบบจัดการ</button>
-        </div>
+        <button onclick="requireAdminAuth()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl">เข้าสู่ระบบจัดการ</button>
       </div>
 
       <!-- Admin Dashboard -->
@@ -662,11 +655,18 @@
             <pre id="firestore-rules-pre" class="p-3 rounded-xl bg-slate-900 text-emerald-300 text-[11px] overflow-x-auto leading-relaxed">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function myEmail() {
+      // ลูกค้าแบบ Anonymous ไม่มีอีเมล จึงให้เป็นค่าว่าง
+      return request.auth != null ? request.auth.token.get('email', '') : '';
+    }
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == 'onizukath@gmail.com';
+      return myEmail() == 'onizukath@gmail.com';
     }
     function isShop(shopId) {
-      return request.auth != null && request.auth.token.email == shopId + '@zero-shop.local';
+      return myEmail() == shopId + '@zero-shop.local';
+    }
+    function isOwner() {
+      return request.auth != null &amp;&amp; resource.data.get('customerUid', '') == request.auth.uid;
     }
     function isApprovedRider() {
       return request.auth != null
@@ -712,14 +712,25 @@ service cloud.firestore {
       allow read: if true;
       allow write: if request.auth != null &amp;&amp; request.auth.uid == uid &amp;&amp; isApprovedRider();
     }
+    match /pushTokens/{token} {
+      allow read: if isAdmin();
+      allow create, update: if (request.resource.data.role == 'shop' &amp;&amp; isShop(request.resource.data.shopId))
+        || (request.resource.data.role == 'rider' &amp;&amp; isApprovedRider() &amp;&amp; request.resource.data.uid == request.auth.uid);
+      allow delete: if isAdmin()
+        || isShop(resource.data.get('shopId', '-'))
+        || (request.auth != null &amp;&amp; resource.data.get('uid', '') == request.auth.uid);
+    }
     match /orders/{orderId} {
-      allow get: if true;
+      allow get: if isOwner() || isAdmin() || isShop(resource.data.shopId) || isApprovedRider();
       allow list: if isAdmin() || isApprovedRider() || isShop(resource.data.shopId);
-      allow create: if request.resource.data.status == 'pending_payment';
+      allow create: if request.auth != null
+        &amp;&amp; request.resource.data.customerUid == request.auth.uid
+        &amp;&amp; request.resource.data.id == orderId
+        &amp;&amp; request.resource.data.status == 'pending_payment';
       allow update: if isAdmin()
         || isShop(resource.data.shopId)
         || (isApprovedRider() &amp;&amp; (resource.data.status == 'verified_calling_rider' || resource.data.riderUid == request.auth.uid))
-        || (resource.data.status == 'pending_payment' &amp;&amp; onlyChanges(['slipPhotoUrl']));
+        || (isOwner() &amp;&amp; resource.data.status == 'pending_payment' &amp;&amp; onlyChanges(['slipPhotoUrl']));
       allow delete: if isAdmin();
     }
   }
@@ -1155,6 +1166,7 @@ service cloud.firestore {
           await fbDb.collection("riderPresence").doc(user.uid).set({ isOnline: false, lastSeen: Date.now() }).catch(() => {});
           await fbDb.collection("riders").doc(user.uid).set({ isOnline: false, lastSeen: Date.now() }, { merge: true }).catch(() => {});
         }
+        await Promise.race([removePush(), new Promise(r => setTimeout(r, 3000))]);
         if (auth && auth.currentUser) await auth.signOut().catch(() => {});
       } finally {
         if (riderHeartbeatTimer) { clearInterval(riderHeartbeatTimer); riderHeartbeatTimer = null; }
@@ -1267,6 +1279,7 @@ service cloud.firestore {
 
     function onSearchShop(q) {
       searchQuery = q.trim().toLowerCase();
+      if (searchQuery) loadMenusForSearch();
       if (searchQuery.length > 0 && currentCustomerMode === "news") {
         setCustomerMode("list");
       } else if (currentCustomerMode === "list") {
@@ -1274,11 +1287,36 @@ service cloud.firestore {
       }
     }
 
+    // โหลดเฉพาะเมนู (ไม่โหลดรูป) ของทุกร้านเพื่อใช้ค้นหา ไม่เกินครั้งละ 5 นาที
+    let searchMenusLoadedAt = 0;
+    async function loadMenusForSearch() {
+      if (!fbDb || Date.now() - searchMenusLoadedAt < 5 * 60 * 1000) return;
+      searchMenusLoadedAt = Date.now();
+      try {
+        await Promise.all(getAllShopsMerged().map(async (s) => {
+          const snap = await fbDb.collection("shops").doc(s.id).collection("menus").get();
+          const menus = [];
+          snap.forEach((doc) => {
+            const d = doc.data();
+            if (d && d.id && d.name) menus.push({ id: d.id, name: d.name, price: Number(d.price) || 0 });
+          });
+          if (!menus.length) return;
+          const all = getCustomMenus();
+          all[s.id] = menus;
+          saveCustomMenus(all);
+        }));
+      } catch (err) {
+        searchMenusLoadedAt = 0;
+        console.warn("loadMenusForSearch failed:", err);
+      }
+      if (currentCustomerMode === "list") renderShopGrid();
+    }
+
     function renderShopGrid() {
       const media = getMedia();
       const filtered = getAllShopsMerged().filter(s => {
         const matchCat = activeCategory === "ทั้งหมด" || s.category === activeCategory;
-        const matchQ = !searchQuery || s.name.toLowerCase().includes(searchQuery) || s.id.includes(searchQuery) || s.menus.some(m => m.name.toLowerCase().includes(searchQuery));
+        const matchQ = !searchQuery || s.name.toLowerCase().includes(searchQuery) || s.id.includes(searchQuery) || getShopMenus(s).some(m => String(m.name || "").toLowerCase().includes(searchQuery));
         return matchCat && matchQ;
       });
       document.getElementById("shop-list-count").textContent = `พบ ${filtered.length} ร้านค้า`;
@@ -1713,12 +1751,27 @@ service cloud.firestore {
         dispute: null
       };
 
+      // ต้องบันทึกขึ้นเซิร์ฟเวอร์สำเร็จก่อน จึงจะแสดง QR ให้ลูกค้าโอนเงิน
+      if (!navigator.onLine) return alert("ไม่มีสัญญาณอินเทอร์เน็ต กรุณาลองใหม่");
+      placingOrder = true;
+      try {
+        const customer = await ensureCustomerSession();
+        newOrder.customerUid = customer.uid;
+        await custDb.collection("orders").doc(orderId).set(newOrder);
+      } catch (err) {
+        console.warn("placeOrder failed:", err);
+        return alert("สั่งซื้อไม่สำเร็จ ยังไม่ต้องโอนเงิน กรุณาลองใหม่ (" + (err.code || err.message || err) + ")");
+      } finally {
+        placingOrder = false;
+      }
+
       const orders = getOrders();
       orders.unshift(newOrder);
-      saveOrdersHybrid(orders, newOrder.id);
+      saveOrders(orders);
       localStorage.setItem(KEYS.lastOrderId, orderId);
 
       startOrdersRealtimeSync();
+      notifyServer(orderId);
 
       cart = [];
       currentSatang = 0;
@@ -1762,9 +1815,15 @@ service cloud.firestore {
         const orders = getOrders();
         const o = orders.find(x => x.id === lastId);
         if (!o) return;
+        try {
+          await ensureCustomerSession();
+          await custDb.collection("orders").doc(o.id).update({ slipPhotoUrl: finalUrl });
+        } catch (err) {
+          console.warn("slip upload failed:", err);
+          return alert("แนบสลิปไม่สำเร็จ กรุณาเลือกรูปใหม่อีกครั้ง หรือโทรแจ้งร้าน");
+        }
         o.slipPhotoUrl = finalUrl;
         saveOrders(orders);
-        patchOrderInFirestore(o.id, { slipPhotoUrl: o.slipPhotoUrl });
         const st = document.getElementById("qr-slip-status");
         if (st) st.classList.remove("hidden");
       });
@@ -1783,7 +1842,8 @@ service cloud.firestore {
       let found = orders.find(o => String(o.id).toUpperCase() === cleanId);
       if (!found && fbDb) {
         try {
-          const doc = await fbDb.collection("orders").doc(cleanId).get();
+          await ensureCustomerSession();
+          const doc = await custDb.collection("orders").doc(cleanId).get();
           if (doc.exists && doc.data()?.id) {
             found = doc.data();
             orders.unshift(found);
@@ -1793,7 +1853,7 @@ service cloud.firestore {
           console.warn("Lookup order error:", err);
         }
       }
-      if (!found) return alert("ไม่พบออเดอร์รหัส " + cleanId);
+      if (!found) return alert("ไม่พบออเดอร์ " + cleanId + " (ดูได้เฉพาะบิลที่สั่งจากเครื่องและเบราว์เซอร์นี้)");
       localStorage.setItem(KEYS.lastOrderId, found.id);
       startOrdersRealtimeSync();
       renderCustomerOrderTracker();
@@ -1841,8 +1901,8 @@ service cloud.firestore {
 
       const pickupPhotoBlock = order.pickupPhotoUrl ? `
         <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-3 text-xs">
-          ${order.pickupPhotoUrl.startsWith("data:") || order.pickupPhotoUrl.startsWith("http")
-            ? `<img src="${order.pickupPhotoUrl}" class="w-20 h-20 object-cover rounded-xl border border-emerald-300 shrink-0" alt="รูปยืนยันรับของ">`
+          ${/^(data:|http)/.test(resolveMediaUrl(order.pickupPhotoUrl))
+            ? `<img src="${resolveMediaUrl(order.pickupPhotoUrl)}" class="w-20 h-20 object-cover rounded-xl border border-emerald-300 shrink-0" alt="รูปยืนยันรับของ">`
             : `<div class="px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 font-bold shrink-0">✓ แนบรูปแล้ว</div>`}
           <div class="space-y-0.5">
             <div class="font-bold text-emerald-900">รูปยืนยันรับบิล / ถุงสินค้าจากร้าน</div>
@@ -1927,7 +1987,8 @@ service cloud.firestore {
       renderMerchantView();
     }
 
-    function merchantLogout() {
+    async function merchantLogout() {
+      await Promise.race([removePush(), new Promise(r => setTimeout(r, 3000))]);
       localStorage.removeItem(KEYS.merchantSession);
       if (fbAuth && fbAuth.currentUser) {
         fbAuth.signOut().catch(() => {});
@@ -1962,6 +2023,7 @@ service cloud.firestore {
       const shop = getShopById(shopId);
       if (!shop) { localStorage.removeItem(KEYS.merchantSession); return renderMerchantView(); }
       document.getElementById("merch-shop-title").textContent = `${shop.id.toUpperCase()} - ${shop.name}`;
+      syncPush("shop");
 
       const orders = getOrders().filter(o => o.shopId === shopId);
       const activeOrders = orders.filter(o => !isClosed(o.status));
@@ -1977,7 +2039,7 @@ service cloud.firestore {
           const merchantConfirmRiderLocked = !!o.merchantConfirmedRiderPickup || !o.rider || isClosed(o.status);
 
           return `
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div data-order="${o.id}" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
                 <div>
                   <span class="font-mono font-bold text-blue-700">${o.id}</span>
@@ -2012,7 +2074,7 @@ service cloud.firestore {
                 </div>` : ""}
               ${o.pickupPhotoUrl ? `
                 <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center gap-3 text-xs">
-                  <img src="${o.pickupPhotoUrl}" class="w-16 h-16 object-cover rounded-lg border" alt="pickup">
+                  <img src="${resolveMediaUrl(o.pickupPhotoUrl)}" class="w-16 h-16 object-cover rounded-lg border" alt="pickup">
                   <div class="text-emerald-800 font-semibold">ไรเดอร์ถ่ายรูปบิล/ถุงสินค้าแล้ว (เวลา ${o.timestamps.pickedUpAt || "-"})</div>
                 </div>` : ""}
 
@@ -2089,7 +2151,7 @@ service cloud.firestore {
                       <div><strong>ยอดรวม:</strong> ${o.totalAmount.toFixed(2)} บ. | <strong>ค่าไรเดอร์:</strong> ${o.riderFee + o.tipFee} บ. ${o.hasOwnRider ? "(ร้านมีไรเดอร์เอง)" : ""}</div>
                       <div><strong>ไรเดอร์:</strong> ${o.rider ? `${o.rider.name} (${o.rider.winOrPlate}, โทร ${o.rider.phone})` : "-"}</div>
                       <div><strong>เวลา:</strong> รับงาน ${o.timestamps.riderAcceptedAt || "-"} • ร้านยืนยันส่งมอบ ${o.timestamps.merchantRiderConfirmAt || "-"} • รับของ ${o.timestamps.pickedUpAt || "-"} • ปิดงาน ${o.timestamps.closedAt || o.timestamps.deliveredAt || "-"}</div>
-                      ${o.pickupPhotoUrl ? `<img src="${o.pickupPhotoUrl}" class="w-24 h-24 object-cover rounded-lg border mt-1" alt="pickup">` : ""}
+                      ${o.pickupPhotoUrl ? `<img src="${resolveMediaUrl(o.pickupPhotoUrl)}" class="w-24 h-24 object-cover rounded-lg border mt-1" alt="pickup">` : ""}
                       ${o.dispute ? `<div class="text-rose-700 font-semibold">ข้อพิพาท (${o.dispute.faultParty}): ${o.dispute.reason}</div>` : ""}
                     </div>` : ""}
                 </div>`;
@@ -2142,32 +2204,30 @@ service cloud.firestore {
       renderMerchantView();
     }
 
-    function merchantVerifyPickupOrder(id) {
+    async function merchantVerifyPickupOrder(id) {
       const orders = getOrders();
       const o = orders.find(x => x.id === id);
       if (!o || o.status !== "pending_payment" || !confirmAmount(o)) return;
       o.status = "pickup_ready";
       o.timestamps.verifiedAt = nowTime();
-      saveOrders(orders);
-      patchOrderInFirestore(o.id, { status: o.status, timestamps: o.timestamps });
-      speakThai(`ยืนยันยอดออเดอร์รับเองที่ร้าน ${id} เรียบร้อยค่ะ`);
+      const ok = await patchOrderInFirestore(o.id, { status: o.status, timestamps: o.timestamps });
       renderMerchantView();
+      if (ok) speakThai(`ยืนยันยอดออเดอร์รับเองที่ร้าน ${id} เรียบร้อยค่ะ`);
     }
 
-    function merchantCompletePickup(id) {
+    async function merchantCompletePickup(id) {
       const orders = getOrders();
       const o = orders.find(x => x.id === id);
       if (!o || isClosed(o.status)) return;
       o.status = "picked_up_by_customer";
       o.timestamps.deliveredAt = nowTime();
       o.timestamps.closedAt = nowTime();
-      saveOrders(orders);
-      patchOrderInFirestore(o.id, { status: o.status, timestamps: o.timestamps });
-      speakThai(`ลูกค้ารับออเดอร์ ${id} ที่ร้านเรียบร้อย ปิดบิลแล้วค่ะ`);
+      const ok = await patchOrderInFirestore(o.id, { status: o.status, timestamps: o.timestamps });
       renderMerchantView();
+      if (ok) speakThai(`ลูกค้ารับออเดอร์ ${id} ที่ร้านเรียบร้อย ปิดบิลแล้วค่ะ`);
     }
 
-    function merchantVerifyOrder(id) {
+    async function merchantVerifyOrder(id) {
       const orders = getOrders();
       const o = orders.find(x => x.id === id);
       if (!o || o.status !== "pending_payment" || !confirmAmount(o)) return;
@@ -2175,56 +2235,53 @@ service cloud.firestore {
       o.hasOwnRider = !!(ownRiderCb && ownRiderCb.checked);
       o.status = "verified_calling_rider";
       o.timestamps.verifiedAt = nowTime();
-      saveOrders(orders);
-      patchOrderInFirestore(o.id, {
+      const ok = await patchOrderInFirestore(o.id, {
         hasOwnRider: o.hasOwnRider,
         status: o.status,
         timestamps: o.timestamps
       });
-      speakThai(o.hasOwnRider
+      renderMerchantView();
+      if (ok && !o.hasOwnRider) notifyServer(o.id);
+      if (ok) speakThai(o.hasOwnRider
         ? `ยืนยันยอดออเดอร์ ${id} เรียบร้อยค่ะ ร้านมีไรเดอร์พร้อมนำส่งอยู่แล้ว`
         : `ยืนยันยอดออเดอร์ ${id} เรียบร้อย กำลังเรียกไรเดอร์ค่ะ`);
-      renderMerchantView();
     }
 
-    function merchantFoodReady(id) {
+    async function merchantFoodReady(id) {
       const orders = getOrders();
       const o = orders.find(x => x.id === id);
       if (!o || isClosed(o.status)) return;
       o.foodReady = true;
       o.timestamps.readyAt = nowTime();
-      saveOrders(orders);
-      patchOrderInFirestore(o.id, {
+      const ok = await patchOrderInFirestore(o.id, {
         foodReady: true,
         timestamps: o.timestamps
       });
-      speakThai(`ออเดอร์ ${id} ทำเสร็จพร้อมส่งแล้วค่ะ`);
       renderMerchantView();
+      if (ok) speakThai(`ออเดอร์ ${id} ทำเสร็จพร้อมส่งแล้วค่ะ`);
     }
 
-    function merchantMarkRiderAccepted(id) {
+    async function merchantMarkRiderAccepted(id) {
       const orders = getOrders();
       const o = orders.find(x => x.id === id);
       if (!o || isClosed(o.status)) return;
       o.merchantConfirmedRiderPickup = true;
       o.timestamps.merchantRiderConfirmAt = nowTime();
-      saveOrders(orders);
-      patchOrderInFirestore(o.id, {
+      const ok = await patchOrderInFirestore(o.id, {
         merchantConfirmedRiderPickup: true,
         timestamps: o.timestamps
       });
-      speakThai(`ร้านค้ายืนยันส่งมอบออเดอร์ ${id} ให้ไรเดอร์เรียบร้อยค่ะ`);
       renderMerchantView();
+      if (ok) speakThai(`ร้านค้ายืนยันส่งมอบออเดอร์ ${id} ให้ไรเดอร์เรียบร้อยค่ะ`);
     }
 
-    function closeOrderByMerchant(id, status, allowed) {
+    async function closeOrderByMerchant(id, status, allowed) {
       const orders = getOrders();
       const o = orders.find(x => x.id === id);
       if (!o || !allowed(o)) return;
       o.status = status;
       o.timestamps.closedAt = nowTime();
-      saveOrders(orders);
-      patchOrderInFirestore(o.id, { status: o.status, timestamps: o.timestamps });
+      await patchOrderInFirestore(o.id, { status: o.status, timestamps: o.timestamps });
       renderMerchantView();
     }
     function merchantCompleteOwnDelivery(id) {
@@ -2556,6 +2613,7 @@ service cloud.firestore {
 
       badge.textContent = `${r.name} (${r.type === "win" ? "วิน" : "อิสระ"}: ${r.winOrPlate}) • อนุมัติแล้ว ✓`;
       badge.className = "text-xs mt-0.5 font-semibold text-emerald-700";
+      syncPush("rider");
 
       const orders = getOrders();
       if (riderFilter === "history") {
@@ -2596,7 +2654,7 @@ service cloud.firestore {
         return;
       }
       container.innerHTML = active.map(o => `
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div data-order="${o.id}" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
             <div>
               <span class="font-mono font-bold text-blue-700">${o.id} • ${o.shopId.toUpperCase()}</span>
@@ -2612,7 +2670,7 @@ service cloud.firestore {
           </div>
           ${o.pickupPhotoUrl ? `
             <div class="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 p-2 rounded-xl">
-              <img src="${o.pickupPhotoUrl}" class="w-12 h-12 object-cover rounded-lg border" alt="pickup">
+              <img src="${resolveMediaUrl(o.pickupPhotoUrl)}" class="w-12 h-12 object-cover rounded-lg border" alt="pickup">
               <span class="font-semibold">แนบรูปบิล/ถุงเรียบร้อยแล้ว</span>
             </div>` : ""}
           <div class="flex flex-wrap gap-2">
@@ -2905,19 +2963,18 @@ service cloud.firestore {
         o.status = "rider_picked_up";
         o.timestamps.pickedUpAt = nowTime();
         o.pickupPhotoUrl = finalUrl;
-        saveOrders(orders);
-        patchOrderInFirestore(o.id, {
+        const ok = await patchOrderInFirestore(o.id, {
           status: o.status,
           pickupPhotoUrl: o.pickupPhotoUrl,
           timestamps: o.timestamps
         });
         try { input.value = ""; } catch {}
-        speakThai(`ไรเดอร์ถ่ายรูปและรับของออเดอร์ ${id} เรียบร้อย กำลังนำส่งค่ะ`);
         renderRiderView();
+        if (ok) speakThai(`ไรเดอร์ถ่ายรูปและรับของออเดอร์ ${id} เรียบร้อย กำลังนำส่งค่ะ`);
       });
     }
 
-    function riderDeliver(id) {
+    async function riderDeliver(id) {
       const r = getRider();
       const orders = getOrders();
       const o = orders.find(x => x.id === id);
@@ -2932,13 +2989,12 @@ service cloud.firestore {
       o.status = "delivered";
       o.timestamps.deliveredAt = nowTime();
       o.timestamps.closedAt = nowTime();
-      saveOrders(orders);
-      patchOrderInFirestore(o.id, {
+      const ok = await patchOrderInFirestore(o.id, {
         status: o.status,
         timestamps: o.timestamps
       });
-      speakThai(`ออเดอร์ ${id} ส่งถึงมือลูกค้าเรียบร้อย ขอบคุณค่ะ`);
       renderRiderView();
+      if (ok) speakThai(`ออเดอร์ ${id} ส่งถึงมือลูกค้าเรียบร้อย ขอบคุณค่ะ`);
     }
 
     function openDisputeModal(id) {
@@ -2951,7 +3007,7 @@ service cloud.firestore {
       document.getElementById("dispute-modal").classList.add("hidden");
     }
 
-    function submitDispute() {
+    async function submitDispute() {
       const id = document.getElementById("dispute-order-id").value;
       const faultParty = document.getElementById("dispute-fault").value;
       const reason = document.getElementById("dispute-reason").value.trim();
@@ -2962,12 +3018,12 @@ service cloud.firestore {
       o.status = "failed_delivery";
       o.timestamps.closedAt = nowTime();
       o.dispute = { faultParty, reason };
-      saveOrders(orders);
-      patchOrderInFirestore(o.id, {
+      const ok = await patchOrderInFirestore(o.id, {
         status: o.status,
         dispute: o.dispute,
         timestamps: o.timestamps
       });
+      if (!ok) return renderRiderView(); // เปิดหน้าต่างไว้ เหตุผลที่พิมพ์ไม่หาย
       closeDisputeModal();
       speakThai(`ออเดอร์ ${id} ถูกแจ้งปัญหาและปิดงานไม่สำเร็จค่ะ`);
       renderRiderView();
@@ -3039,7 +3095,7 @@ service cloud.firestore {
       const s = getAdSettings();
       const wrap = document.getElementById("line-qr-img-wrap");
       wrap.innerHTML = s.lineQr
-        ? `<img src="${s.lineQr}" class="w-full h-full object-contain rounded-xl" alt="LINE QR">`
+        ? `<img src="${resolveMediaUrl(s.lineQr)}" class="w-full h-full object-contain rounded-xl" alt="LINE QR">`
         : `ยังไม่ได้อัปโหลดรูป QR LINE (แอดมินตั้งค่าได้)`;
       document.getElementById("line-qr-text").textContent = s.lineText || `โทรสอบถามหรือแจ้งลงโฆษณาได้ที่ ${s.phone || "0805657899"}`;
       const callBtn = document.getElementById("line-modal-call");
@@ -3093,96 +3149,6 @@ service cloud.firestore {
       return merged.filter(s => !hiddenSet.has(String(s.id || "").toLowerCase()));
     }
 
-    function adminPreviewDeleteShop() {
-      const raw = (document.getElementById("admin-delete-shop-id")?.value || "").trim().toLowerCase();
-      const match = raw.match(/s\d{3,}/);
-      const shopId = match ? match[0] : raw;
-      const box = document.getElementById("admin-delete-shop-preview");
-      if (!box) return;
-      if (!shopId) { box.classList.add("hidden"); box.textContent = ""; return; }
-      const shop = getShopById(shopId);
-      const isBase = SHOPS.some(s => s.id === shopId);
-      const isCustom = !!getCustomShops()[shopId];
-      const isHidden = getHiddenShops().includes(shopId);
-      box.classList.remove("hidden");
-      if (!shop) {
-        box.textContent = `ไม่พบรหัส ${shopId.toUpperCase()} ในรายการปัจจุบัน (ยังสั่งลบเอกสาร Firestore เผื่อค้างได้)`;
-      } else {
-        const src = [isBase ? "ตั้งต้น" : "", isCustom ? "กำหนดเอง" : "", isHidden ? "ซ่อนอยู่" : ""].filter(Boolean).join("+");
-        box.textContent = `พบ: ${shop.id.toUpperCase()} — ${shop.name} (${shop.category || "-"}) [${src || "ปกติ"}]`;
-      }
-    }
-
-    async function adminDeleteShop(deleteFirestore) {
-      const raw = (document.getElementById("admin-delete-shop-id")?.value || "").trim().toLowerCase();
-      const match = raw.match(/s\d{3,}/);
-      const shopId = match ? match[0] : raw;
-      const msgEl = document.getElementById("admin-delete-shop-msg");
-      if (!/^s\d{3,}$/.test(shopId)) {
-        return alert("กรุณากรอกรหัสร้านให้ถูกต้อง เช่น S005 หรือ s005");
-      }
-      if (shopId === "s001" || shopId === "s002") {
-        return alert("สงวนไว้: ไม่สามารถลบ S001 และ S002 จากปุ่มนี้ได้");
-      }
-      const shop = getShopById(shopId);
-      const label = shop ? `${shop.id.toUpperCase()} (${shop.name})` : shopId.toUpperCase();
-      const modeText = deleteFirestore ? "ลบถาวรจากเครื่องและ Firestore" : "ลบจากเครื่องนี้";
-      if (!confirm(`ยืนยัน${modeText} ร้าน ${label} ใช่ไหม?`)) return;
-
-      // 1. Remove from custom shops & custom menus & media
-      const customShops = getCustomShops();
-      delete customShops[shopId];
-      saveCustomShops(customShops);
-
-      const customMenus = getCustomMenus();
-      delete customMenus[shopId];
-      saveCustomMenus(customMenus);
-
-      const media = getMedia();
-      delete media[shopId];
-      saveMedia(media);
-
-      // 2. If it's a preset shop in SHOPS array, hide it locally so it disappears from list
-      if (SHOPS.some(s => s.id === shopId)) {
-        const hidden = getHiddenShops();
-        hidden.push(shopId);
-        saveHiddenShops(hidden);
-      }
-
-      const notes = ["เครื่อง"];
-      if (deleteFirestore && fbDb) {
-        try {
-          await Promise.all([
-            fbDb.collection("shops").doc(shopId).delete().catch(() => {}),
-            fbDb.collection("shopAuth").doc(shopId).delete().catch(() => {})
-          ]);
-          const mediaSnap = await fbDb.collection("shopMedia").where("shopId", "==", shopId).get().catch(() => null);
-          if (mediaSnap && !mediaSnap.empty) {
-            await Promise.all(mediaSnap.docs.map(d => d.ref.delete().catch(() => {})));
-          }
-          const menusSnap = await fbDb.collection("shops").doc(shopId).collection("menus").get().catch(() => null);
-          if (menusSnap && !menusSnap.empty) {
-            await Promise.all(menusSnap.docs.map(d => d.ref.delete().catch(() => {})));
-          }
-          notes.push("Firestore");
-        } catch (err) {
-          console.warn("adminDeleteShop firestore error:", err);
-          notes.push("Firestore (มีบางส่วนขัดข้อง)");
-        }
-      }
-
-      if (selectedShopId === shopId) {
-        selectedShopId = null;
-        setCustomerMode("news");
-      }
-      if (currentCustomerMode === "list") renderShopGrid();
-      if (msgEl) {
-        msgEl.textContent = `✓ ลบ ${shopId.toUpperCase()} ออกจาก ${notes.join(" + ")} เรียบร้อยแล้ว`;
-        msgEl.classList.remove("hidden");
-      }
-      adminPreviewDeleteShop();
-    }
-
     // ---------- ลบร้านจากรายการจริงในฐานข้อมูล (ใช้รหัสเอกสารตรงตัว) ----------
     async function findShopEntries() {
       const found = new Map();
@@ -3230,7 +3196,11 @@ service cloud.firestore {
         const shopRef = fbDb.collection("shops").doc(id);
         const menus = await shopRef.collection("menus").get();
         const media = await fbDb.collection("shopMedia").where("shopId", "==", id).get();
-        await Promise.all(menus.docs.concat(media.docs).map(d => d.ref.delete()));
+        // สื่อที่ตกค้าง: ชื่อเอกสาร {shopId}_* แต่ไม่มีฟิลด์ shopId
+        const idField = firebase.firestore.FieldPath.documentId();
+        const leftovers = await fbDb.collection("shopMedia").where(idField, ">=", id + "_").where(idField, "<=", id + "_\uf8ff").get();
+        const refs = new Map(menus.docs.concat(media.docs, leftovers.docs).map(d => [d.ref.path, d.ref]));
+        await Promise.all([...refs.values()].map(ref => ref.delete()));
         await fbDb.collection("shopAuth").doc(id).delete();
         await shopRef.delete();
       } catch (err) {
@@ -3375,6 +3345,29 @@ service cloud.firestore {
 
     let fbDb = null;
     let fbAuth = null;
+
+    // ---------- เซสชันลูกค้า (Anonymous) ----------
+    // ใช้ Firebase app แยกชื่อ "customer" เพื่อไม่ให้การล็อกอินร้าน/ไรเดอร์/แอดมินในเครื่องเดียวกันมาแทนที่
+    let custAuth = null;
+    let custDb = null;
+    let custUserPromise = null;
+    function ensureCustomerSession() {
+      if (!window.firebase || !firebase.auth || !fbDb) return Promise.reject(new Error("ยังไม่ได้เชื่อมต่อ Firebase"));
+      if (!custUserPromise) {
+        const app = firebase.apps.find(a => a.name === "customer") || firebase.initializeApp(FIREBASE_CONFIG, "customer");
+        custAuth = app.auth();
+        custDb = app.firestore();
+        custUserPromise = new Promise((resolve, reject) => {
+          const off = custAuth.onAuthStateChanged((user) => {
+            off();
+            if (user) return resolve(user);
+            custAuth.signInAnonymously().then((c) => resolve(c.user), reject);
+          }, reject);
+        }).catch((err) => { custUserPromise = null; throw err; });
+      }
+      return custUserPromise;
+    }
+
     const SHOP_EMAIL_DOMAIN = "@zero-shop.local";
     const RIDER_EMAIL_DOMAIN = "@zero-rider.local";
     const ADMIN_AUTH_EMAIL = "onizukath@gmail.com"; // เปลี่ยนเป็น Gmail จริงของคุณที่ใช้ล็อกอิน Firebase Auth
@@ -3409,11 +3402,24 @@ service cloud.firestore {
     }
 
     // อัปเดตเฉพาะฟิลด์ที่เปลี่ยน (ลดขนาดข้อมูลที่เขียนและไม่เขียนทับรูป/ข้อมูลอื่น)
-    function patchOrderInFirestore(orderId, fields) {
-      if (!fbDb || !orderId || !fields || isApplyingRemoteOrders) return Promise.resolve();
-      return fbDb.collection("orders").doc(orderId).update(fields).catch((err) => {
+    // คืน true เมื่อเซิร์ฟเวอร์บันทึกแล้วเท่านั้น ถ้าไม่สำเร็จจะแจ้งเตือนผู้ใช้
+    async function patchOrderInFirestore(orderId, fields) {
+      if (!orderId || !fields || isApplyingRemoteOrders) return false;
+      if (!fbDb || !navigator.onLine) {
+        alert("ไม่มีสัญญาณอินเทอร์เน็ต ยังไม่ได้บันทึก กรุณาลองใหม่");
+        return false;
+      }
+      try {
+        await fbDb.collection("orders").doc(orderId).update(fields);
+      } catch (err) {
         console.warn("Firestore order patch failed:", err);
-      });
+        alert(`บันทึกออเดอร์ ${orderId} ไม่สำเร็จ กรุณาตรวจการล็อกอินแล้วลองใหม่ (${err.code || err.message || err})`);
+        return false;
+      }
+      const list = getOrders();
+      const target = list.find(x => x.id === orderId);
+      if (target) { Object.assign(target, fields); saveOrders(list); }
+      return true;
     }
 
     function saveOrdersHybrid(list, changedOrderId = null) {
@@ -3449,9 +3455,15 @@ service cloud.firestore {
       ordersListenerScope = target;
       if (!target) return;
 
-      const col = fbDb.collection("orders");
       const shopId = target.startsWith("shop:") ? target.slice(5) : null;
       const orderId = target.startsWith("order:") ? target.slice(6) : null;
+      // บิลของลูกค้าต้องอ่านด้วยเซสชันลูกค้า รอให้ล็อกอินเสร็จก่อน
+      if (orderId && !(custAuth && custAuth.currentUser)) {
+        ordersListenerScope = null;
+        ensureCustomerSession().then(() => startOrdersRealtimeSync()).catch((err) => console.warn("Customer session failed:", err));
+        return;
+      }
+      const col = (orderId ? custDb : fbDb).collection("orders");
       const ref = orderId ? col.doc(orderId) : (shopId ? col.where("shopId", "==", shopId) : col);
       let knownIds = null;
 
@@ -3613,6 +3625,7 @@ service cloud.firestore {
           restartOrdersSync();
           if (currentRole === "admin") renderAdminView();
         });
+        ensureCustomerSession().catch((err) => console.warn("Customer session failed:", err));
         startOrdersRealtimeSync();
         // ร้านที่ถูกลบต้องหายจากทุกเครื่อง: ใช้รายการจากเซิร์ฟเวอร์เป็นหลัก
         fbDb.collection("shops").onSnapshot((snap) => {
@@ -3625,6 +3638,97 @@ service cloud.firestore {
       }
     } catch (e) {
       console.warn("Firebase init skipped:", e);
+    }
+
+    // ---------- แจ้งเตือน (FCM Web Push) ----------
+    // ใส่ 2 ค่านี้หลังตั้งค่าเสร็จ ถ้าเว้นว่าง แอปทำงานตามปกติโดยไม่มีแจ้งเตือน
+    const PUSH_CONFIG = {
+      vapidKey: "",   // Firebase > Project settings > Cloud Messaging > Web Push certificates
+      workerUrl: ""   // เช่น "https://zero-push.ชื่อบัญชี.workers.dev"
+    };
+    const PUSH_TOKEN_KEY = "zd_push_token_v1";
+    let pushSyncedFor = "";
+
+    function pushOwner(role) {
+      if (role === "shop") {
+        const shopId = localStorage.getItem(KEYS.merchantSession);
+        return shopId ? { role, shopId } : null;
+      }
+      const user = fbAuth && fbAuth.currentUser;
+      return user && getRider()?.approvalStatus === "approved" ? { role, uid: user.uid } : null;
+    }
+
+    async function registerPush(owner) {
+      const reg = await navigator.serviceWorker.register("./firebase-messaging-sw.js", { scope: "./fcm/" });
+      if (!reg.active) {
+        await new Promise((resolve, reject) => {
+          const worker = reg.installing || reg.waiting;
+          const timer = setTimeout(() => reject(new Error("service worker ไม่พร้อม")), 10000);
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "activated") { clearTimeout(timer); resolve(); }
+          });
+        });
+      }
+      const token = await firebase.messaging().getToken({ vapidKey: PUSH_CONFIG.vapidKey, serviceWorkerRegistration: reg });
+      await fbDb.collection("pushTokens").doc(token).set(Object.assign({ updatedAt: Date.now() }, owner));
+      localStorage.setItem(PUSH_TOKEN_KEY, token);
+    }
+
+    async function enablePush(role) {
+      if (!PUSH_CONFIG.vapidKey || !PUSH_CONFIG.workerUrl) return alert("ระบบแจ้งเตือนยังไม่ได้ตั้งค่า กรุณาติดต่อแอดมิน");
+      if (!("Notification" in window) || !("serviceWorker" in navigator)) return alert("เบราว์เซอร์นี้ไม่รองรับแจ้งเตือน (iPhone ต้องเพิ่มแอปไว้หน้าจอโฮมก่อน)");
+      const owner = pushOwner(role);
+      if (!owner) return alert("กรุณาเข้าสู่ระบบ (ไรเดอร์ต้องได้รับอนุมัติแล้ว)");
+      if (await Notification.requestPermission() !== "granted") return alert("ยังไม่ได้อนุญาตการแจ้งเตือน ให้เปิดในสิทธิ์ของเว็บไซต์นี้");
+      try {
+        await registerPush(owner);
+        alert("เปิดแจ้งเตือนบนเครื่องนี้แล้ว");
+      } catch (err) {
+        console.warn("enablePush failed:", err);
+        alert("เปิดแจ้งเตือนไม่สำเร็จ: " + (err.message || err));
+      }
+    }
+
+    // ต่ออายุ token แบบเงียบ สำหรับเครื่องที่อนุญาตไว้แล้ว
+    function syncPush(role) {
+      if (!PUSH_CONFIG.vapidKey || !fbDb || !("serviceWorker" in navigator) || !window.Notification || Notification.permission !== "granted") return;
+      const owner = pushOwner(role);
+      if (!owner || !localStorage.getItem(PUSH_TOKEN_KEY)) return;
+      const key = JSON.stringify(owner);
+      if (pushSyncedFor === key) return;
+      pushSyncedFor = key;
+      registerPush(owner).catch((err) => { pushSyncedFor = ""; console.warn("syncPush failed:", err); });
+    }
+
+    // เรียกก่อนออกจากระบบ เครื่องนี้จะได้ไม่รับแจ้งเตือนของบัญชีเดิม
+    async function removePush() {
+      const token = localStorage.getItem(PUSH_TOKEN_KEY);
+      localStorage.removeItem(PUSH_TOKEN_KEY);
+      pushSyncedFor = "";
+      if (token && fbDb) await fbDb.collection("pushTokens").doc(token).delete().catch((err) => console.warn("removePush failed:", err));
+    }
+
+    // บอกเซิร์ฟเวอร์ให้ส่งแจ้งเตือน (เซิร์ฟเวอร์ตรวจสถานะบิลเองและส่งครั้งเดียว)
+    function notifyServer(orderId) {
+      if (!PUSH_CONFIG.workerUrl) return;
+      fetch(PUSH_CONFIG.workerUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId }),
+        keepalive: true
+      }).catch((err) => console.warn("notify failed:", err));
+    }
+
+    // เปิดจากแจ้งเตือน: เลื่อนไปที่บิลนั้นเมื่อข้อมูลโหลดมาแล้ว
+    function focusOrderFromUrl() {
+      const id = new URLSearchParams(window.location.search).get("order");
+      if (!id || !/^ORD-[A-Z0-9]+$/.test(id)) return;
+      let tries = 0;
+      const timer = setInterval(() => {
+        const card = [...document.querySelectorAll(`[data-order="${id}"]`)].find(el => el.offsetParent);
+        if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); card.style.outline = "4px solid #f59e0b"; }
+        if (card || ++tries > 30) clearInterval(timer);
+      }, 500);
     }
 
     // ---------- HOME DIRECT BUTTON (NO DROPDOWN) ----------
@@ -3657,7 +3761,7 @@ service cloud.firestore {
       if (heroBox) {
         heroBox.innerHTML = heroAds.map(ad => `
           <div onclick="openNewsLink('${(ad.link || "").replace(/'/g, "")}')" class="bg-white rounded-2xl border-2 border-amber-300 shadow-sm overflow-hidden ${ad.link ? "cursor-pointer hover:shadow-md transition" : ""} mb-2">
-            ${ad.image ? `<img src="${ad.image}" class="w-full max-h-56 object-cover" alt="${ad.title}">` : ""}
+            ${ad.image ? `<img src="${resolveMediaUrl(ad.image)}" class="w-full max-h-56 object-cover" alt="${ad.title}">` : ""}
             <div class="p-4 flex items-center justify-between gap-3">
               <div>
                 <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">${ad.tag || "โฆษณาเด่น"}</span>
@@ -3678,7 +3782,7 @@ service cloud.firestore {
           const tagCls = isAd ? "text-amber-800 bg-amber-100" : "text-emerald-700 bg-emerald-100";
           return `
             <div ${item.link ? `onclick="openNewsLink('${item.link.replace(/'/g, "")}')"` : ""} class="bg-white rounded-2xl overflow-hidden border ${isAd ? "border-amber-300 ring-1 ring-amber-100" : "border-slate-200"} shadow-sm ${item.link ? "cursor-pointer hover:shadow-md transition" : ""}">
-              ${item.image ? `<img src="${item.image}" class="w-full h-40 object-cover" alt="${item.title}">` : ""}
+              ${item.image ? `<img src="${resolveMediaUrl(item.image)}" class="w-full h-40 object-cover" alt="${item.title}">` : ""}
               <div class="p-5">
                 <span class="text-xs font-bold ${tagCls} px-2.5 py-1 rounded-full">${item.tag || (isAd ? "โฆษณา / ร้านแนะนำ" : "ข่าวสารชุมชน")}</span>
                 <h3 class="font-bold text-lg mt-2 text-slate-900">${item.title}</h3>
@@ -3690,84 +3794,12 @@ service cloud.firestore {
       }
     }
 
-    async function adminLogin() {
-  const emailInput = document.getElementById("admin-email-input");
-  const pinInput = document.getElementById("admin-pin-input");
-  const fallbackEmail =
-    typeof ADMIN_AUTH_EMAIL === "string" && ADMIN_AUTH_EMAIL.trim()
-      ? ADMIN_AUTH_EMAIL.trim()
-      : "onizukath@gmail.com";
-
-  const adminEmail = ((emailInput && emailInput.value) || fallbackEmail).trim();
-  const pin = ((pinInput && pinInput.value) || "").trim();
-
-  if (!adminEmail) return alert("กรุณากรอกอีเมลแอดมินครับ");
-  if (!pin) return alert("กรุณากรอกรหัสผ่านแอดมินครับ");
-
-  const auth = await ensureFirebaseAuthInit();
-  if (!auth) {
-    alert("Firebase Auth ยังไม่พร้อมใช้งานครับ กรุณารีเฟรชหน้าเว็บแล้วลองใหม่");
-    return;
-  }
-
-  try {
-    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    const cred = await auth.signInWithEmailAndPassword(adminEmail, pin);
-    console.log("Firebase Auth adminLogin OK:", cred.user.email);
-    localStorage.setItem(KEYS.adminSession, "1");
-    if (pinInput) pinInput.value = "";
-    if (typeof closeAdminAuthModal === "function") closeAdminAuthModal();
-    renderAdminView();
-  } catch (authErr) {
-    console.error("Firebase Auth adminLogin error:", authErr && authErr.code, authErr);
-    const code = (authErr && authErr.code) || "unknown-error";
-    alert(
-      "เข้าสู่ระบบแอดมินไม่ผ่าน (" +
-        code +
-        ")\nอีเมล: " +
-        adminEmail +
-        "\nตรวจสอบรหัสผ่านใน Firebase Auth หรือดู Console"
-    );
-  }
-}
-
     function adminLogout() {
       localStorage.removeItem(KEYS.adminSession);
       if (fbAuth && fbAuth.currentUser) {
         fbAuth.signOut().catch(() => {});
       }
       renderAdminView();
-    }
-
-    async function adminSetShopPin() {
-      const rawId = (document.getElementById("admin-auth-shop-id").value || "").trim().toLowerCase();
-      const pin = (document.getElementById("admin-auth-shop-pin").value || "").trim();
-      const msg = document.getElementById("admin-auth-shop-msg");
-      const match = rawId.match(/s\d{3}/);
-      const shopId = match ? match[0] : rawId;
-      if (!shopId || !getShopById(shopId)) {
-        return alert("กรุณากรอกรหัสร้านให้ถูกต้อง เช่น s001 - s150");
-      }
-      if (!pin || pin.length < 4) {
-        return alert("กรุณาตั้งรหัส PIN อย่างน้อย 4 ตัวอักษรครับ");
-      }
-      if (!fbDb) return alert("ยังไม่ได้เชื่อมต่อ Firebase Firestore");
-      try {
-        const pinHash = await hashPinSha256(pin);
-        await fbDb.collection("shopAuth").doc(shopId).set({
-          shopId,
-          pinHash,
-          updatedAt: Date.now()
-        }, { merge: true });
-        document.getElementById("admin-auth-shop-pin").value = "";
-        if (msg) {
-          msg.textContent = `✓ บันทึก PIN (SHA-256) สำหรับร้าน ${shopId.toUpperCase()} สำเร็จแล้ว`;
-          msg.classList.remove("hidden");
-        }
-      } catch (err) {
-        console.warn("adminSetShopPin error:", err);
-        alert("บันทึกไม่สำเร็จ: " + (err.message || err));
-      }
     }
 
     async function adminSetAdminPinFirestore() {
@@ -3894,7 +3926,7 @@ service cloud.firestore {
       document.getElementById("admin-setting-phone").value = s.phone || "0805657899";
       document.getElementById("admin-setting-line-text").value = s.lineText || "";
       document.getElementById("admin-qr-preview").innerHTML = s.lineQr
-        ? `<img src="${s.lineQr}" class="w-full h-full object-contain">`
+        ? `<img src="${resolveMediaUrl(s.lineQr)}" class="w-full h-full object-contain">`
         : "ไม่มี QR";
 
       const list = getNewsAds();
@@ -4023,6 +4055,7 @@ service cloud.firestore {
       const modal = document.getElementById("role-picker-modal");
       if (modal) modal.classList.remove("hidden");
     }
+    focusOrderFromUrl();
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -4321,8 +4354,8 @@ service cloud.firestore {
                 <div class="text-[11px] text-slate-500">โทร ${escapeHtml(r.phone)} • ID: ${escapeHtml(r.id)}</div>
                 ${(r.docs && (r.docs.idCard || r.docs.vehicle)) ? `
                   <div class="flex gap-2 mt-1.5">
-                    ${/^(https:|data:image\/)/.test(r.docs.idCard || "") ? `<a href="${escapeHtml(r.docs.idCard)}" target="_blank" class="text-[10px] text-blue-700 underline">ดูรูปบัตร/ใบขับขี่</a>` : ""}
-                    ${/^(https:|data:image\/)/.test(r.docs.vehicle || "") ? `<a href="${escapeHtml(r.docs.vehicle)}" target="_blank" class="text-[10px] text-blue-700 underline">ดูรูปรถ</a>` : ""}
+                    ${/^(https:|data:image\/)/.test(resolveMediaUrl(r.docs.idCard)) ? `<a href="${escapeHtml(resolveMediaUrl(r.docs.idCard))}" target="_blank" class="text-[10px] text-blue-700 underline">ดูรูปบัตร/ใบขับขี่</a>` : ""}
+                    ${/^(https:|data:image\/)/.test(resolveMediaUrl(r.docs.vehicle)) ? `<a href="${escapeHtml(resolveMediaUrl(r.docs.vehicle))}" target="_blank" class="text-[10px] text-blue-700 underline">ดูรูปรถ</a>` : ""}
                   </div>` : ""}
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
