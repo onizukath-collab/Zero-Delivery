@@ -9,6 +9,8 @@
     });
     window.addEventListener("load", function () {
       if (window.__appReady) return;
+      var loading = document.getElementById("app-loading");
+      if (loading) loading.remove();
       var bar = document.createElement("div");
       bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b91c1c;color:#fff;padding:12px;font-size:14px";
       bar.textContent = "โค้ดแอปไม่ทำงาน อาจวางไฟล์ไม่ครบ กรุณาอัปโหลดไฟล์ใหม่ | " + (window.__err || "ไม่พบข้อความผิดพลาด");
@@ -35,6 +37,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <div id="app-loading" style="position:fixed;inset:0;z-index:9998;background:#1d4ed8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;">กำลังโหลด...</div>
 
   <!-- Sticky Header -->
   <header class="sticky top-0 z-40 bg-blue-700 text-white shadow-md">
@@ -4379,6 +4382,7 @@ service cloud.firestore {
       updateRiderOnlineToggleUI(!!(r && r.isOnline));
     });
     window.__appReady = true; // ต้องอยู่ท้ายสคริปต์หลักเสมอ
+    document.getElementById("app-loading").remove();
 
   </script>
 
