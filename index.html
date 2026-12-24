@@ -598,13 +598,13 @@
               <button onclick="adminSaveShopAccount()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg text-xs">บันทึกบัญชีร้านค้า & PIN ลง Firestore</button>
               <div id="admin-auth-shop-msg" class="text-[11px] text-emerald-700 hidden"></div>
               <div class="border-t border-slate-200 pt-3 mt-2 space-y-2">
-                <div class="font-bold text-xs text-rose-700">ลบร้านค้าตามรหัส (เช่น S005)</div>
+                <div class="font-bold text-xs text-rose-700">ลบร้านค้า</div>
                 <div class="flex gap-2">
-                  <input id="admin-delete-shop-id" type="text" placeholder="กรอกรหัสร้าน เช่น S005" oninput="adminPreviewDeleteShop()" class="flex-1 border border-rose-300 rounded-lg px-3 py-2 text-xs bg-white uppercase">
-                  <button type="button" onclick="adminDeleteShop(false)" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-300 hover:bg-rose-100 font-bold text-xs shrink-0">ลบในเครื่อง</button>
-                  <button type="button" onclick="adminDeleteShop(true)" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shrink-0">ลบถาวร</button>
+                  <input id="admin-delete-shop-id" type="text" placeholder="รหัสหรือชื่อร้าน เช่น ZS0001" class="flex-1 min-w-0 border border-rose-300 rounded-lg px-3 py-2 text-xs bg-white">
+                  <button type="button" onclick="adminDeleteShopTyped()" class="px-3 py-2 rounded-lg bg-rose-600 text-white font-bold text-xs shrink-0">ลบถาวร</button>
                 </div>
-                <div id="admin-delete-shop-preview" class="text-[11px] text-slate-500 hidden"></div>
+                <button type="button" onclick="loadAdminShopList()" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">แสดงรายการร้านทั้งหมด</button>
+                <div id="admin-shop-list" class="space-y-1 text-xs"></div>
                 <div id="admin-delete-shop-msg" class="text-[11px] text-rose-700 hidden"></div>
               </div>
             </div>
@@ -1442,7 +1442,9 @@ service cloud.firestore {
       const shopPos = getShopCoords(getShopById(selectedShopId));
       if (!shopPos) return;
       const q = quoteDelivery(shopPos, lat, lng);
-      placeMarker("cust-map", lat, lng);
+      placeMarker("cust-map", lat, lng, false);
+      const cm = maps["cust-map"];
+      if (cm) cm.map.fitBounds([[shopPos.lat, shopPos.lng], [lat, lng]], { padding: [40, 40], maxZoom: 16 });
       if (q.km > DELIVERY.maxKm) {
         customerGpsLocation = null;
         setFeeStatus(`ระยะประมาณ ${q.km.toFixed(1)} กม. เกินเขตส่ง ${DELIVERY.maxKm} กม. กรุณาเลือกรับเองที่ร้าน`, "text-rose-600 font-semibold");
@@ -1461,7 +1463,14 @@ service cloud.firestore {
       document.getElementById("zone-wrap").classList.toggle("hidden", !!shopPos);
       document.getElementById("gps-box").classList.toggle("hidden", !shopPos);
       if (!shopPos || currentDeliveryMode === "pickup") return;
-      setupMap("cust-map", [shopPos.lat, shopPos.lng], setCustomerPoint);
+      const cm = setupMap("cust-map", [shopPos.lat, shopPos.lng], setCustomerPoint);
+      if (cm) {
+        if (cm.shopMarker) cm.shopMarker.remove();
+        cm.shopMarker = L.marker([shopPos.lat, shopPos.lng], {
+          icon: L.divIcon({ className: "", html: '<div style="font-size:30px;line-height:36px;text-align:center">🏪</div>', iconSize: [36, 36], iconAnchor: [18, 30] })
+        }).addTo(cm.map).bindTooltip(getShopById(selectedShopId).name, { permanent: true, direction: "top", offset: [0, -26] });
+        if (!customerGpsLocation) cm.map.setView([shopPos.lat, shopPos.lng], 15);
+      }
       if (customerGpsLocation) setCustomerPoint(customerGpsLocation.lat, customerGpsLocation.lng);
       else { clearMarker("cust-map"); setFeeStatus(`กด "ใช้ตำแหน่งฉัน" หรือแตะบ้านคุณบนแผนที่ (ขั้นต่ำ ${DELIVERY.minFee} บ.)`); }
     }
@@ -1514,6 +1523,44 @@ service cloud.firestore {
       map[shopId] = Object.assign({}, map[shopId] || {}, data);
       saveCustomShops(map);
       setMerchantStatus("บันทึกหมุดแล้ว ✓ ค่าส่งคิดจากจุดนี้");
+    }
+
+    // ตรวจยอดซ้ำจากเมนูจริงและหมุดร้าน (ลูกค้าแก้ราคาบนเครื่องตัวเองได้)
+    function checkOrderAmount(o) {
+      const shop = getShopById(o.shopId);
+      const menus = getShopMenus(shop);
+      const problems = [];
+      let food = 0;
+      (o.items || []).forEach(i => {
+        const m = menus.find(x => x.name === i.name);
+        const qty = Number(i.qty);
+        if (!m || !Number.isInteger(qty) || qty < 1) { problems.push(`รายการ "${i.name}" ไม่ตรงกับเมนูปัจจุบัน`); return; }
+        if (Number(i.price) !== Number(m.price)) problems.push(`${m.name}: ในบิล ${i.price} บ. แต่ราคาร้าน ${m.price} บ.`);
+        food += Number(m.price) * qty;
+      });
+      const fee = Number(o.riderFee), tip = Number(o.tipFee), total = Number(o.totalAmount);
+      let expectedFee = fee;
+      if (o.deliveryMode === "pickup") expectedFee = 0;
+      else {
+        const pos = getShopCoords(shop), c = o.customerLocation;
+        if (pos && c) {
+          const q = quoteDelivery(pos, Number(c.lat), Number(c.lng));
+          expectedFee = q.fee;
+          if (q.km > DELIVERY.maxKm) problems.push(`จุดส่งไกล ${q.km} กม. เกินเขตส่ง`);
+        } else if (pos) problems.push("บิลนี้ไม่มีหมุดจุดส่งลูกค้า");
+        else if (![20, 30, 40, 50, 60].includes(fee)) expectedFee = 30;
+      }
+      if (fee !== expectedFee) problems.push(`ค่าส่งในบิล ${fee} บ. ที่ควรเป็น ${expectedFee} บ.`);
+      if (![0, 10].includes(tip)) problems.push("ค่าทิปผิดปกติ");
+      if (!problems.length) {
+        const diff = total - (food + fee + tip);
+        if (!(diff > -0.001 && diff < 1)) problems.push(`ยอดรวมในบิล ${total.toFixed(2)} บ. ที่ควรเป็น ${(food + fee + tip).toFixed(2)} บ. (+เศษสตางค์)`);
+      }
+      return problems;
+    }
+    function confirmAmount(o) {
+      const p = checkOrderAmount(o);
+      return !p.length || confirm("ยอดบิลไม่ตรง:\n- " + p.join("\n- ") + "\n\nตรวจแล้วและต้องการยืนยันยอดใช่ไหม?");
     }
 
     function setDeliveryMode(mode) {
@@ -1600,63 +1647,4 @@ service cloud.firestore {
       const foodTotal = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
       const riderFee = getRiderFee();
       const tipFee = isPickup ? 0 : (document.getElementById("cart-rain-tip").checked ? 10 : 0);
-      const useSatang = document.getElementById("cart-satang").checked;
-      const satang = useSatang ? currentSatang : 0; // ใช้เศษสตางค์ตัวเดียวกับที่แสดงในตะกร้า
-      const totalAmount = Number((foodTotal + riderFee + tipFee + satang).toFixed(2));
-
-      const orderId = "ORD-" + Math.floor(10000000 + Math.random() * 90000000);
-      const newOrder = {
-        id: orderId,
-        date: todayDate(),
-        createdAtMs: Date.now(),
-        distanceKm: (!isPickup && getShopCoords(shop) && customerGpsLocation) ? customerGpsLocation.km : null,
-        shopLocation: getShopCoords(shop),
-        shopId: shop.id,
-        shopName: shop.name,
-        shopSoi: shop.soi,
-        shopPhone: shop.phone,
-        deliveryMode: currentDeliveryMode,
-        customer: { name, phone, address: isPickup ? "รับเองที่ร้าน" : address },
-        customerLocation: (!isPickup && getShopCoords(shop)) ? customerGpsLocation : null,
-        items: cart.map(c => ({ name: c.name, qty: c.qty, price: c.price })),
-        riderFee,
-        tipFee,
-        totalAmount,
-        status: "pending_payment",
-        hasOwnRider: false,
-        foodReady: false,
-        merchantConfirmedRiderPickup: false,
-        rider: null,
-        pickupPhotoUrl: "",
-        timestamps: { createdAt: nowTime(), verifiedAt: null, readyAt: null, riderAcceptedAt: null, merchantRiderConfirmAt: null, pickedUpAt: null, deliveredAt: null, closedAt: null },
-        dispute: null
-      };
-
-      const orders = getOrders();
-      orders.unshift(newOrder);
-      saveOrdersHybrid(orders, newOrder.id);
-      localStorage.setItem(KEYS.lastOrderId, orderId);
-
-      startOrdersRealtimeSync();
-
-      cart = [];
-      currentSatang = 0;
-      const shopMedia = getMedia()[shop.id] || {};
-      document.getElementById("qr-order-id").textContent = `${orderId} • ${shop.id.toUpperCase()} (${shop.name})`;
-      document.getElementById("qr-amount-text").textContent = `${totalAmount.toFixed(2)} บ.`;
-      const qrImgEl = document.getElementById("qr-shop-img");
-      if (qrImgEl) {
-        const qrSrc = resolveMediaUrl(shopMedia.paymentQr || "");
-        if (qrSrc) {
-          qrImgEl.src = qrSrc;
-          qrImgEl.classList.remove("hidden");
-        } else {
-          qrImgEl.src = "";
-          qrImgEl.classList.add("hidden");
-        }
-      }
-      const qrBankEl = document.getElementById("qr-shop-bank");
-      if (qrBankEl) {
-        if (shopMedia.bankInfo) {
-          qrBankEl.textContent = shopMedia.bankInfo;
-          qrBankEl.classList.
+      const useSatang = document.getE
