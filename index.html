@@ -165,6 +165,8 @@
                 </div>
               </div>
 
+              <button type="button" id="pickup-route-btn" onclick="openPickupRoute(selectedShopId)" class="hidden w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">🗺️ ดูเส้นทางไปร้าน</button>
+
               <div id="cart-delivery-options" class="space-y-2">
               <div id="zone-wrap">
               <label class="block text-xs font-semibold text-slate-600">โซนจัดส่ง (ใช้เมื่อร้านยังไม่ได้ปักหมุด)</label>
@@ -779,6 +781,20 @@ service cloud.firestore {
         <button onclick="closeDisputeModal()" class="flex-1 bg-slate-200 text-slate-700 font-semibold py-2 rounded-xl text-sm">ยกเลิก</button>
         <button onclick="submitDispute()" class="flex-1 bg-rose-600 text-white font-bold py-2 rounded-xl text-sm">ยืนยันปิดงาน</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Route Map -->
+  <div id="nav-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:#fff;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;background:#1d4ed8;color:#fff">
+      <strong id="nav-title" style="font-size:15px"></strong>
+      <button type="button" onclick="closeNav()" style="background:#fff;color:#1d4ed8;border-radius:8px;padding:6px 14px;font-weight:700">ปิด</button>
+    </div>
+    <div id="nav-map" style="flex:1;min-height:0;background:#e2e8f0"></div>
+    <div style="padding:12px;font-size:13px">
+      <div id="nav-status" style="font-weight:700"></div>
+      <div id="nav-note" style="color:#b45309"></div>
+      <a id="nav-google" target="_blank" rel="noopener" style="display:block;margin-top:8px;text-align:center;background:#059669;color:#fff;border-radius:10px;padding:12px;font-weight:700">นำทางด้วย Google Maps</a>
     </div>
   </div>
 
@@ -1594,6 +1610,7 @@ service cloud.firestore {
           : "py-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50";
       }
       if (dOpts) dOpts.classList.toggle("hidden", currentDeliveryMode === "pickup");
+      document.getElementById("pickup-route-btn").classList.toggle("hidden", currentDeliveryMode !== "pickup");
       if (addrIn) addrIn.classList.toggle("hidden", currentDeliveryMode === "pickup");
       refreshDeliveryUI();
       renderCart();
@@ -1845,6 +1862,7 @@ service cloud.firestore {
           ${order.foodReady ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">ร้านทำอาหารเสร็จแล้ว</span>` : ""}
           ${order.merchantConfirmedRiderPickup ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">ร้านส่งมอบให้ไรเดอร์แล้ว</span>` : ""}
         </div>
+        ${order.deliveryMode === "pickup" && !isClosed(order.status) ? `<button onclick="openPickupRoute('${order.shopId}')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">🗺️ เส้นทางไปรับของที่ร้าน</button>` : ""}
         ${pickupPhotoBlock}
         ${riderInfo}
         ${lookupBarHtml}
@@ -2598,6 +2616,7 @@ service cloud.firestore {
               <span class="font-semibold">แนบรูปบิล/ถุงเรียบร้อยแล้ว</span>
             </div>` : ""}
           <div class="flex flex-wrap gap-2">
+            <button onclick="openRiderRoute('${o.id}')" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">🗺️ แผนที่เส้นทาง</button>
             <a href="${riderMapUrl(o)}" target="_blank" rel="noopener"
               class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold hover:bg-slate-200">${o.status === "rider_picked_up" ? "นำทางไปบ้านลูกค้า" : "นำทางไปร้าน"}${o.distanceKm ? ` (ร้าน→ลูกค้า ~${o.distanceKm} กม.)` : ""}</a>
             ${o.status === "verified_calling_rider" ? `
@@ -2625,6 +2644,128 @@ service cloud.firestore {
         return `https://www.google.com/maps/dir/?api=1&destination=${Number(p.lat)},${Number(p.lng)}&travelmode=two-wheeler`;
       const q = o.status === "rider_picked_up" ? o.customer.address : o.shopName;
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q + " ชลบุรี")}`;
+    }
+
+    // ---------- แผนที่นำทาง (ไรเดอร์ / ลูกค้ามารับเอง) ----------
+    // ROUTE_API เป็นเซิร์ฟเวอร์สาธิตของ OSRM ใช้ทดลองเท่านั้น เปิดบริการจริงควรเปลี่ยนผู้ให้บริการ (เว้นว่าง = เส้นตรง)
+    const ROUTE_API = "https://router.project-osrm.org/route/v1/driving/";
+    let nav = null; // สถานะของหน้าแผนที่ที่เปิดอยู่
+    let navMap = null, navLayer = null;
+
+    function navPoint(p) {
+      if (!p || p.lat == null || p.lng == null) return null;
+      const lat = Number(p.lat), lng = Number(p.lng);
+      return validCoords(lat, lng) ? [lat, lng] : null;
+    }
+
+    function openRiderRoute(orderId) {
+      const o = getOrders().find(x => x.id === orderId);
+      if (!o) return;
+      const shop = navPoint(getShopCoords(getShopById(o.shopId))) || navPoint(o.shopLocation);
+      const cust = navPoint(o.customerLocation);
+      const picked = o.status === "rider_picked_up";
+      const stops = [];
+      if (shop && !picked) stops.push({ pos: shop, icon: "🏪", label: "ร้าน: " + o.shopName });
+      if (cust) stops.push({ pos: cust, icon: "🏠", label: "ลูกค้า: " + o.customer.name });
+      const missing = [!shop && !picked ? "ร้านยังไม่ได้ปักหมุด" : "", !cust ? "บิลนี้ไม่มีหมุดลูกค้า ใช้ที่อยู่: " + o.customer.address : ""].filter(Boolean).join(" • ");
+      openNav(picked ? "เส้นทางไปส่งลูกค้า" : "เส้นทาง: คุณ → ร้าน → ลูกค้า", stops, missing);
+    }
+
+    function openPickupRoute(shopId) {
+      const shop = getShopById(shopId);
+      const pos = navPoint(getShopCoords(shop));
+      if (!pos) return alert("ร้านนี้ยังไม่ได้ปักหมุด กรุณาโทรสอบถามเส้นทางจากร้าน");
+      openNav("เส้นทางไปรับของที่ร้าน", [{ pos, icon: "🏪", label: shop.name }], "");
+    }
+
+    function openNav(title, stops, note) {
+      if (!stops.length) return alert(note || "ไม่มีพิกัดสำหรับแสดงเส้นทาง");
+      closeNav();
+      document.getElementById("nav-title").textContent = title;
+      document.getElementById("nav-note").textContent = note;
+      document.getElementById("nav-status").textContent = "กำลังหาตำแหน่งของคุณ...";
+      document.getElementById("nav-modal").style.display = "flex";
+      const last = stops[stops.length - 1].pos;
+      const via = stops.slice(0, -1).map(s => s.pos.join(",")).join("|");
+      document.getElementById("nav-google").href = "https://www.google.com/maps/dir/?api=1&destination=" + last.join(",")
+        + (via ? "&waypoints=" + encodeURIComponent(via) : "") + "&travelmode=two-wheeler";
+      nav = { stops, me: null, meMarker: null, routedFrom: null, routedAt: 0, seq: 0, watch: null };
+
+      if (window.L) {
+        if (!navMap) {
+          navMap = L.map("nav-map");
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(navMap);
+        }
+        if (navLayer) navLayer.remove();
+        navLayer = L.layerGroup().addTo(navMap);
+        navMap.invalidateSize();
+        navMap.setView(stops[0].pos, 15);
+        stops.forEach(s => L.marker(s.pos, { icon: navIcon(s.icon) }).addTo(navLayer).bindTooltip(s.label, { permanent: true, direction: "top", offset: [0, -26] }));
+      } else {
+        document.getElementById("nav-map").textContent = "โหลดแผนที่ไม่ได้ กรุณาใช้ปุ่มนำทาง Google Maps";
+      }
+      drawRoute(true);
+
+      if (!navigator.geolocation) { document.getElementById("nav-status").textContent = "อุปกรณ์นี้ไม่รองรับ GPS"; return; }
+      nav.watch = navigator.geolocation.watchPosition(onNavPosition, () => {
+        if (nav && !nav.me) document.getElementById("nav-status").textContent = "อ่านตำแหน่งของคุณไม่ได้ กรุณาเปิด GPS และอนุญาตตำแหน่ง";
+      }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    }
+
+    function navIcon(emoji) {
+      return L.divIcon({ className: "", html: '<div style="font-size:30px;line-height:36px;text-align:center">' + emoji + "</div>", iconSize: [36, 36], iconAnchor: [18, 30] });
+    }
+
+    function onNavPosition(p) {
+      if (!nav) return;
+      nav.me = [p.coords.latitude, p.coords.longitude];
+      if (navLayer) {
+        if (!nav.meMarker) nav.meMarker = L.circleMarker(nav.me, { radius: 9, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 }).addTo(navLayer).bindTooltip("คุณ");
+        else nav.meMarker.setLatLng(nav.me);
+      }
+      // คำนวณเส้นทางใหม่เฉพาะเมื่อขยับเกิน 100 ม. และห่างจากครั้งก่อนอย่างน้อย 20 วินาที
+      const moved = !nav.routedFrom || haversineKm(nav.routedFrom[0], nav.routedFrom[1], nav.me[0], nav.me[1]) > 0.1;
+      if (!nav.routedFrom || (moved && Date.now() - nav.routedAt > 20000)) drawRoute(!nav.routedFrom);
+    }
+
+    async function drawRoute(fit) {
+      const session = nav;
+      if (!session) return;
+      const points = (session.me ? [session.me] : []).concat(session.stops.map(s => s.pos));
+      const status = document.getElementById("nav-status");
+      if (session.me) { session.routedFrom = session.me; session.routedAt = Date.now(); }
+      if (points.length < 2) return;
+      const seq = ++session.seq;
+      let line = points, km = 0, mins = 0, real = false;
+      for (let i = 1; i < points.length; i++) km += haversineKm(points[i - 1][0], points[i - 1][1], points[i][0], points[i][1]);
+      if (ROUTE_API) {
+        try {
+          const coords = points.map(p => p[1] + "," + p[0]).join(";");
+          const ctl = new AbortController();
+          const timer = setTimeout(() => ctl.abort(), 8000);
+          const res = await fetch(ROUTE_API + coords + "?overview=full&geometries=geojson", { signal: ctl.signal });
+          clearTimeout(timer);
+          const route = (await res.json()).routes[0];
+          line = route.geometry.coordinates.map(c => [c[1], c[0]]);
+          km = route.distance / 1000; mins = Math.ceil(route.duration / 60); real = true;
+        } catch (err) { console.warn("route failed:", err); }
+      }
+      if (nav !== session || seq !== session.seq) return; // ปิดหรือเปิดแผนที่อื่นไปแล้ว
+      if (navLayer) {
+        if (session.line) session.line.remove();
+        session.line = L.polyline(line, { color: "#2563eb", weight: 5, dashArray: real ? null : "8 8" }).addTo(navLayer);
+        if (fit) navMap.fitBounds(session.line.getBounds(), { padding: [50, 50], maxZoom: 17 });
+      }
+      status.textContent = real
+        ? `ระยะตามถนนประมาณ ${km.toFixed(1)} กม. • ราว ${mins} นาที`
+        : `เส้นประคือแนวตรง (ไม่ใช่ถนน) ${km.toFixed(1)} กม. กดปุ่ม Google Maps เพื่อนำทาง`;
+      if (!session.me) status.textContent += " • ยังไม่ทราบตำแหน่งของคุณ";
+    }
+
+    function closeNav() {
+      if (nav && nav.watch != null) navigator.geolocation.clearWatch(nav.watch);
+      nav = null;
+      document.getElementById("nav-modal").style.display = "none";
     }
 
     async function riderAcceptJob(id) {
