@@ -292,7 +292,7 @@
 
         <!-- Tab 3: Media Upload (Banner, Logo, Menu) -->
         <div id="merch-panel-media" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
-          <h3 class="font-bold text-lg">จัดการรูปภาพร้านค้า (บันทึกถาวรในเครื่อง)</h3>
+          <h3 class="font-bold text-lg">จัดการรูปภาพร้านค้า</h3>
           <!-- Banner -->
           <div class="space-y-2 border-b pb-4">
             <label class="block text-sm font-semibold">รูปแบนเนอร์ร้าน (แนะนำแนวนอน 1200×400 px)</label>
@@ -366,7 +366,7 @@
       <!-- Status Bar -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-xl font-bold text-slate-800">0งานไรเดอร์ (วิน / อิสระ)</h2>
+          <h2 class="text-xl font-bold text-slate-800">งานไรเดอร์ (วิน / อิสระ)</h2>
           <p id="rider-status-badge" class="text-xs mt-0.5 font-semibold text-amber-700">ยังไม่ได้ลงทะเบียนไรเดอร์</p>
         </div>
         <div class="flex flex-wrap gap-2 text-xs items-center">
@@ -422,7 +422,7 @@
               <span>ยอมรับกติกา 0%: ไรเดอร์ไม่จับเงินสดค่าอาหาร, <strong>ต้องถ่ายรูปบิล/ถุงก่อนออกจากร้าน</strong>, หากช้า/แวะนอกเส้นทาง/ของหาย ไรเดอร์แจ้งเหตุผลและรับผิดชอบเอง; หากร้านทำผิด/ช้าเกินจนลูกค้าไม่รับ ร้านคืนเงินลูกค้าและจ่ายค่าไรเดอร์ตามบิล</span>
             </label>
             <p class="text-[11px] text-slate-500">อ่าน<button type="button" onclick="openLegal('terms')" class="underline text-blue-600">ข้อตกลงการใช้บริการ</button> และ<button type="button" onclick="openLegal('privacy')" class="underline text-blue-600">ประกาศความเป็นส่วนตัว</button> ก่อนสมัคร</p>
-            <button onclick="saveRiderProfile()"class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl">บันทึกข้อมูลยืนยันตัวตนไรเดอร์</button>
+            <button onclick="saveRiderProfile()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl">บันทึกข้อมูลยืนยันตัวตนไรเดอร์</button>
           </div>
         </details>
 
@@ -952,7 +952,7 @@ service cloud.firestore {
 
     // กัน XSS: แปลงอักขระที่ใช้แทรกโค้ดได้ ก่อนนำข้อมูลไปแสดงผล
     const safeText = (_k, v) => typeof v === "string"
-      ? v.replace(/</g, "‹").replace(/>/g, "›").replace(/"/g, "”").replace(/['`]/g, "’")
+      ? v.replace(/&(?=#|\w+;)/g, "＆").replace(/</g, "‹").replace(/>/g, "›").replace(/"/g, "”").replace(/['`]/g, "’")
       : v;
     const readJSON = (k, fallback) => {
       try { const v = localStorage.getItem(k); return v ? JSON.parse(v, safeText) : fallback; } catch { return fallback; }
@@ -1941,6 +1941,7 @@ service cloud.firestore {
         </div>
         ${queueTextFor(order) ? `<div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-sm font-bold text-amber-800">⏳ ${queueTextFor(order)}</div>` : ""}
         ${order.deliveryMode === "pickup" && !isClosed(order.status) ? `<button onclick="openPickupRoute('${order.shopId}')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">🗺️ เส้นทางไปรับของที่ร้าน</button>` : ""}
+        ${order.status === "cancelled" && order.cancel?.refundDue ? `<div class="bg-rose-50 border border-rose-300 rounded-xl px-3 py-2 text-sm font-bold text-rose-700">ร้านยกเลิกออเดอร์นี้ และต้องโอนเงินคืนคุณ กรุณาติดต่อร้าน ${order.shopPhone || ""}</div>` : ""}
         ${pickupPhotoBlock}
         ${riderInfo}
         ${lookupBarHtml}
@@ -2064,7 +2065,7 @@ service cloud.firestore {
               <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
                 <div>
                   <span class="font-mono font-bold text-blue-700">${o.id}</span>
-                  <span class="text-xs text-slate-500 ml-2">สั่งเวลา ${o.timestamps.createdAt}</span>
+                  <span class="text-xs text-slate-500 ml-2">สั่งเมื่อ ${o.date || ""} ${o.timestamps.createdAt}</span>
                   <button type="button" onclick="openSlip('${o.id}')" class="ml-2 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-white">🖨️ พิมพ์สลิป</button>
                   ${o.hasOwnRider ? `<span class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">ร้านมีไรเดอร์พร้อมส่ง</span>` : ""}
                 </div>
@@ -2137,6 +2138,7 @@ service cloud.firestore {
                   </button>
                 `}
                 ${o.status === "pending_payment" ? `<button onclick="merchantCancelOrder('${o.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">ยกเลิกออเดอร์ (ยังไม่ได้รับเงิน)</button>` : ""}
+                ${canCancelPaid(o) ? `<button onclick="merchantCancelPaidOrder('${o.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white">ยกเลิก & คืนเงินลูกค้า</button>` : ""}
               </div>
             </div>`;
         }).join("");
@@ -2162,7 +2164,7 @@ service cloud.firestore {
                   <button onclick="toggleHistoryOrder('${o.id}')" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50">
                     <div class="flex items-center gap-2">
                       <span class="font-mono font-bold text-sm text-slate-800">${o.id} • ${o.shopId.toUpperCase()}</span>
-                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${o.status === "delivered" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">${STATUS_LABEL[o.status]}</span>
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${["delivered", "picked_up_by_customer"].includes(o.status) ?"bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">${STATUS_LABEL[o.status]}</span>
                     </div>
                     <span class="text-xs text-slate-500">${open ? "ซ่อน ▲" : "ดูรายละเอียด ▼"}</span>
                   </button>
@@ -2197,7 +2199,7 @@ service cloud.firestore {
       const qrUrlIn = document.getElementById("merch-payment-qr-url");
       if (qrUrlIn && media.paymentQr && !media.paymentQr.startsWith("data:")) qrUrlIn.value = media.paymentQr;
       const bankIn = document.getElementById("merch-bank-info");
-      if (bankIn) bankIn.value = media.bankInfo || "";
+      if (bankIn && document.activeElement !== bankIn) bankIn.value = media.bankInfo || "";
       const shopMenus = getShopMenus(shop);
       document.getElementById("merch-menu-media-list").innerHTML = shopMenus.map(m => {
         const img = media.menus?.[m.id];
@@ -2313,6 +2315,43 @@ service cloud.firestore {
     function merchantCancelOrder(id) {
       if (!confirm("ยกเลิกออเดอร์นี้ใช่ไหม?")) return;
       closeOrderByMerchant(id, "cancelled", o => o.status === "pending_payment");
+    }
+
+    // ยกเลิกบิลที่รับเงินแล้วแต่ยังไม่มีไรเดอร์รับ / ลูกค้าไม่มารับ
+    // ใช้ transaction ตรวจสถานะล่าสุดบนเซิร์ฟเวอร์ กันยกเลิกชนกับไรเดอร์ที่เพิ่งกดรับ
+    const canCancelPaid = (o) => ["verified_calling_rider", "pickup_ready"].includes(o.status) && !o.rider;
+    let cancellingOrder = false;
+    async function merchantCancelPaidOrder(id) {
+      if (cancellingOrder) return;
+      const local = getOrders().find(x => x.id === id);
+      if (!local || !canCancelPaid(local)) return;
+      if (!confirm(`ยกเลิกออเดอร์ ${id}\n\nร้านรับเงินแล้ว ต้องโอนคืนลูกค้า ${Number(local.totalAmount || 0).toFixed(2)} บาท\nโทรลูกค้า: ${local.customer?.phone || "-"}\n\nยืนยันยกเลิกใช่ไหม?`)) return;
+      if (!fbDb || !navigator.onLine) return alert("ไม่มีสัญญาณอินเทอร์เน็ต ยังไม่ได้ยกเลิก กรุณาลองใหม่");
+      cancellingOrder = true;
+      let fields = null;
+      try {
+        const ref = fbDb.collection("orders").doc(id);
+        await fbDb.runTransaction(async (tx) => {
+          const snap = await tx.get(ref);
+          const o = snap.exists ? snap.data() : null;
+          if (!o || !canCancelPaid(o)) throw new Error("มีไรเดอร์รับงานแล้ว หรือสถานะเปลี่ยนไปแล้ว");
+          fields = {
+            status: "cancelled",
+            cancel: { by: "shop", refundDue: true },
+            timestamps: Object.assign({}, o.timestamps, { closedAt: nowTime() })
+          };
+          tx.update(ref, fields);
+        });
+        const list = getOrders();
+        const target = list.find(x => x.id === id);
+        if (target) { Object.assign(target, fields); saveOrders(list); }
+      } catch (err) {
+        console.warn("merchantCancelPaidOrder failed:", err);
+        alert("ยกเลิกไม่สำเร็จ: " + (err.message || err));
+      } finally {
+        cancellingOrder = false;
+      }
+      renderMerchantView();
     }
 
     function openAddMenuForm() {
@@ -4501,7 +4540,8 @@ service cloud.firestore {
           return;
         }
         const rows = [];
-        snap.forEach(doc => rows.push(doc.data()));
+        // ใช้รหัสเอกสารจริง ไม่เชื่อฟิลด์ id ที่ผู้สมัครกรอกเอง
+        snap.forEach(doc => rows.push(Object.assign({}, doc.data(), { id: doc.id })));
         rows.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         box.innerHTML = rows.map(r => {
           const st = r.approvalStatus || "pending";
