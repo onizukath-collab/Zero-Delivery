@@ -206,6 +206,7 @@
               </div>
 
               <button onclick="placeOrder()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow transition">ยืนยันสั่งซื้อ & แสดง QR ยอดรวม</button>
+              <p class="text-[11px] text-slate-500 text-center">การสั่งซื้อถือว่ายอมรับ<button type="button" onclick="openLegal('terms')" class="underline text-blue-600">ข้อตกลงการใช้บริการ</button> และรับทราบ<button type="button" onclick="openLegal('privacy')" class="underline text-blue-600">ประกาศความเป็นส่วนตัว</button></p>
             </div>
           </div>
         </div>
@@ -230,6 +231,7 @@
             <input id="login-shop-pin" type="password" placeholder="กรอกรหัส PIN ร้านค้า" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
           </div>
           <button onclick="merchantLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl">เข้าสู่ระบบ</button>
+          <p class="text-[11px] text-slate-500 text-center"><button type="button" onclick="openLegal('terms')" class="underline text-blue-600">ข้อตกลงการใช้บริการ</button> • <button type="button" onclick="openLegal('privacy')" class="underline text-blue-600">ประกาศความเป็นส่วนตัว</button></p>
         </div>
       </div>
 
@@ -409,7 +411,8 @@
               <input id="rider-policy-agree" type="checkbox" class="mt-0.5 rounded text-blue-600">
               <span>ยอมรับกติกา 0%: ไรเดอร์ไม่จับเงินสดค่าอาหาร, <strong>ต้องถ่ายรูปบิล/ถุงก่อนออกจากร้าน</strong>, หากช้า/แวะนอกเส้นทาง/ของหาย ไรเดอร์แจ้งเหตุผลและรับผิดชอบเอง; หากร้านทำผิด/ช้าเกินจนลูกค้าไม่รับ ร้านคืนเงินลูกค้าและจ่ายค่าไรเดอร์ตามบิล</span>
             </label>
-            <button onclick="saveRiderProfile()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl">บันทึกข้อมูลยืนยันตัวตนไรเดอร์</button>
+            <p class="text-[11px] text-slate-500">อ่าน<button type="button" onclick="openLegal('terms')" class="underline text-blue-600">ข้อตกลงการใช้บริการ</button> และ<button type="button" onclick="openLegal('privacy')" class="underline text-blue-600">ประกาศความเป็นส่วนตัว</button> ก่อนสมัคร</p>
+            <button onclick="saveRiderProfile()"class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl">บันทึกข้อมูลยืนยันตัวตนไรเดอร์</button>
           </div>
         </details>
 
@@ -3726,6 +3729,49 @@ service cloud.firestore {
         if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); card.style.outline = "4px solid #f59e0b"; }
         if (card || ++tries > 30) clearInterval(timer);
       }, 500);
+    }
+
+    // ---------- ประกาศความเป็นส่วนตัว & ข้อตกลง ----------
+    // ใส่ชื่อผู้ดูแลแพลตฟอร์มและช่องทางติดต่อที่นี่
+    const LEGAL = { operator: "สุพร สุบินทรีย์", contact: "โทร 0805657899 • onizukath@gmail.com", line: "https://line.me/ti/p/basmRSKRzV", lineQr: "line-qr.jpg", updated: "25 ธันวาคม 2569" };
+    function legalSections(type) {
+      if (type === "terms") return [
+        ["บริการของเรา", ["0% เป็นตัวกลางเชื่อมลูกค้า ร้านค้า และไรเดอร์ ไม่หักค่า GP จากร้าน", "ร้านค้าเป็นผู้รับผิดชอบคุณภาพ ความปลอดภัยของอาหาร ราคา และข้อมูลในเมนู"]],
+        ["การสั่งซื้อและชำระเงิน", ["ลูกค้าโอนยอดรวม (ค่าสินค้า + ค่าส่ง) เข้าบัญชีของร้านโดยตรง แพลตฟอร์มไม่ได้ถือเงินของลูกค้า", "กรุณาตรวจชื่อบัญชีก่อนโอน ร้านจะเริ่มเตรียมของเมื่อยืนยันยอดแล้ว", "หากต้องการยกเลิก เปลี่ยนแปลง หรือขอคืนเงิน ให้ติดต่อร้านตามเบอร์ในบิล"]],
+        ["ค่าส่ง", ["ไม่เกิน 2 กม. 25 บาท, เกิน 2-5 กม. เพิ่ม กม.ละ 5 บาท, เกิน 5 กม. คิด กม.ละ 10 บาทตั้งแต่ กม.แรก (เศษ กม. ปัดขึ้น) ส่งไกลสุด 25 กม.", "ระยะทางเป็นค่าประมาณจากพิกัดร้านถึงจุดส่ง", "ค่าช่วยน้ำมัน/ฝนตก 10 บาท เป็นตัวเลือกของลูกค้า มอบให้ไรเดอร์"]],
+        ["ไรเดอร์", ["ต้องได้รับอนุมัติจากแอดมินก่อนรับงาน และปฏิบัติตามกฎจราจรและกฎหมายที่เกี่ยวข้อง", "ไม่จับเงินสดค่าอาหาร และต้องถ่ายรูปบิล/ถุงก่อนออกจากร้าน", "หากช้า แวะนอกเส้นทาง หรือของหาย ไรเดอร์ต้องแจ้งเหตุผลและรับผิดชอบ", "หากร้านทำผิดหรือช้าจนลูกค้าไม่รับ ร้านคืนเงินลูกค้าและจ่ายค่าไรเดอร์ตามบิล"]],
+        ["การใช้งานที่ไม่อนุญาต", ["สั่งซื้อเท็จ ใช้สลิปปลอม แก้ไขราคา หรือใช้ข้อมูลของผู้อื่นไปนอกเหนือจากการส่งของ อาจถูกระงับการใช้งาน"]]
+      ];
+      return [
+        ["ข้อมูลที่เก็บ", ["ลูกค้า: ชื่อ เบอร์โทร ที่อยู่/จุดสังเกต ตำแหน่งจุดส่ง รายการสั่งซื้อ รูปสลิป และรหัสผู้ใช้แบบไม่ระบุตัวตน", "ร้านค้า: ชื่อร้าน เบอร์โทร พิกัด เมนู รูปภาพ และข้อมูลบัญชีรับเงิน", "ไรเดอร์: ชื่อ เบอร์โทร เลขวิน/ทะเบียนรถ รูปบัตรประชาชนหรือใบขับขี่ รูปรถ และสถานะออนไลน์", "ข้อมูลในเครื่อง (localStorage) และรหัสเครื่องสำหรับแจ้งเตือนเมื่อคุณเปิดใช้"]],
+        ["ใช้เพื่ออะไร", ["รับและจัดส่งออเดอร์ คำนวณค่าส่งและเส้นทาง ตรวจสอบการชำระเงิน ยืนยันตัวไรเดอร์ แก้ข้อพิพาท และป้องกันการทุจริต"]],
+        ["ใครเห็นข้อมูล", ["ร้านที่รับออเดอร์ ไรเดอร์ที่ได้รับอนุมัติ และแอดมิน เท่าที่จำเป็นต่อการทำงาน", "ผู้ให้บริการระบบ เช่น Google Firebase, Cloudflare, OpenStreetMap และบริการคำนวณเส้นทาง ซึ่งอาจประมวลผลข้อมูลนอกประเทศไทย", "เราไม่ขายข้อมูลของคุณ"]],
+        ["เก็บนานแค่ไหน", ["เก็บเท่าที่จำเป็นต่อการให้บริการและตามที่กฎหมายกำหนด คุณขอให้ลบได้ตามช่องทางด้านล่าง"]],
+        ["สิทธิของคุณ", ["ขอเข้าถึง ขอสำเนา แก้ไข ลบ คัดค้าน หรือระงับการใช้ข้อมูล และถอนความยินยอมได้", "ร้องเรียนต่อสำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.) ได้"]]
+      ];
+    }
+    function openLegal(type) {
+      document.getElementById("legal-modal")?.remove();
+      const title = type === "terms" ? "ข้อตกลงการใช้บริการ" : "ประกาศความเป็นส่วนตัว";
+      const body = legalSections(type).map(([h, items]) =>
+        `<h4 class="font-bold text-slate-800 mt-3">${h}</h4><ul class="list-disc pl-5 space-y-1">${items.map(t => `<li>${t}</li>`).join("")}</ul>`).join("");
+      const box = document.createElement("div");
+      box.id = "legal-modal";
+      box.className = "fixed inset-0 bg-black/60 flex items-center justify-center p-3";
+      box.style.zIndex = "2000";
+      box.innerHTML = `
+        <div class="bg-white rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col">
+          <h3 class="font-bold text-lg p-4 border-b">${title}</h3>
+          <div class="p-4 overflow-y-auto text-sm text-slate-600">
+            <p class="text-xs text-slate-500">ปรับปรุงล่าสุด ${LEGAL.updated}</p>${body}
+            <h4 class="font-bold text-slate-800 mt-3">ติดต่อ</h4>
+            <p>${LEGAL.operator || "ผู้ดูแลแพลตฟอร์ม 0%"}${LEGAL.contact ? " • " + LEGAL.contact : ""}</p>
+            <a href="${LEGAL.line}" target="_blank" rel="noopener" class="inline-block mt-2 px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">เพิ่มเพื่อนใน LINE</a>
+            <img src="${LEGAL.lineQr}" alt="LINE QR" loading="lazy" class="w-40 h-40 mt-2" onerror="this.remove()">
+          </div>
+          <div class="p-3 border-t"><button type="button" class="w-full bg-blue-600 text-white font-bold py-2.5 rounded-xl" onclick="document.getElementById('legal-modal').remove()">ปิด</button></div>
+        </div>`;
+      document.body.appendChild(box);
     }
 
     // ---------- HOME DIRECT BUTTON (NO DROPDOWN) ----------
