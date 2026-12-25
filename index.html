@@ -156,6 +156,7 @@
               <div id="customer-rider-online-banner" class="rounded-xl px-3 py-2 text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
                 กำลังตรวจสอบจำนวนไรเดอร์ออนไลน์...
               </div>
+              <div id="shop-queue-banner" class="hidden"></div>
 
               <!-- Delivery Mode Toggle -->
               <div class="space-y-1">
@@ -259,6 +260,14 @@
             <button onclick="openMerchantOwnShopPreview()" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">👁️ ดูหน้าลูกค้า (เฉพาะร้านฉัน)</button>
             <button onclick="merchantLogout()" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">ออกจากระบบ / เปลี่ยนร้าน</button>
           </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2">
+          <span id="merch-queue-info" class="text-sm font-bold text-slate-800">คิวรอทำ: -</span>
+          <label class="text-xs text-slate-600">นาทีต่อคิว
+            <input id="merch-queue-min" type="number" min="1" max="120" value="10" onchange="saveQueueMinutes(this.value)" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs">
+          </label>
+          <button type="button" id="merch-pause-btn" onclick="toggleShopPause()" class="px-3 py-2 rounded-xl text-xs font-bold text-white bg-rose-600">⏸️ พักรับออเดอร์</button>
         </div>
 
         <!-- Tab 1: Active Orders -->
@@ -704,6 +713,10 @@ service cloud.firestore {
     match /riderPresence/{uid} {
       allow read: if true;
       allow write: if request.auth != null &amp;&amp; request.auth.uid == uid &amp;&amp; isApprovedRider();
+    }
+    match /shopQueue/{shopId} {
+      allow read: if true;
+      allow write: if isAdmin() || isShop(shopId);
     }
     match /pushTokens/{token} {
       allow read: if isAdmin();
@@ -1379,6 +1392,8 @@ service cloud.firestore {
       setCustomerMode("shop");
       refreshDeliveryUI();
       renderCart();
+      watchQueue(shopId);
+      renderQueueBanner();
     }
 
     function addToCart(menuId) {
@@ -1702,6 +1717,7 @@ service cloud.firestore {
       const isPickup = currentDeliveryMode === "pickup";
       if (!name || phone.replace(/\D/g, "").length < 9) return alert("กรุณากรอกชื่อและเบอร์โทรให้ถูกต้อง");
       if (!isPickup && !address) return alert("กรุณากรอกรายละเอียดจุดส่ง");
+      if (shopQueues[shop.id]?.paused) return alert("ร้านพักรับออเดอร์ชั่วคราว กรุณาลองใหม่ภายหลัง");
       if (!isPickup && !getShopCoords(shop)) return alert("ร้านนี้ยังไม่ได้ปักหมุด จึงยังจัดส่งไม่ได้ กรุณาเลือกรับเองที่ร้าน");
       if (!isPickup && !customerGpsLocation) return alert("กรุณาระบุจุดส่งบนแผนที่ (อยู่ในเขตส่ง) ก่อนสั่งซื้อ");
 
@@ -1922,6 +1938,7 @@ service cloud.firestore {
           ${order.foodReady ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">ร้านทำอาหารเสร็จแล้ว</span>` : ""}
           ${order.merchantConfirmedRiderPickup ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">ร้านส่งมอบให้ไรเดอร์แล้ว</span>` : ""}
         </div>
+        ${queueTextFor(order) ? `<div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-sm font-bold text-amber-800">⏳ ${queueTextFor(order)}</div>` : ""}
         ${order.deliveryMode === "pickup" && !isClosed(order.status) ? `<button onclick="openPickupRoute('${order.shopId}')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">🗺️ เส้นทางไปรับของที่ร้าน</button>` : ""}
         ${pickupPhotoBlock}
         ${riderInfo}
@@ -2024,6 +2041,9 @@ service cloud.firestore {
       if (!shop) { localStorage.removeItem(KEYS.merchantSession); return renderMerchantView(); }
       document.getElementById("merch-shop-title").textContent = `${shop.id.toUpperCase()} - ${shop.name}`;
       syncPush("shop");
+      watchQueue(shopId);
+      publishQueue(shopId);
+      renderMerchantQueueControls();
 
       const orders = getOrders().filter(o => o.shopId === shopId);
       const activeOrders = orders.filter(o => !isClosed(o.status));
@@ -3729,6 +3749,100 @@ service cloud.firestore {
         if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); card.style.outline = "4px solid #f59e0b"; }
         if (card || ++tries > 30) clearInterval(timer);
       }, 500);
+    }
+
+    // ---------- คิวร้าน ----------
+    // เอกสาร shopQueue/{shopId} เก็บแค่เวลาสั่งของบิลที่กำลังรอทำ ไม่มีข้อมูลลูกค้า
+    const shopQueues = {};
+    const queueWatched = {};
+    let lastQueueSent = "";
+    const queueMinutes = (q) => Math.min(120, Math.max(1, Number(q && q.perMin) || 10));
+    const queueList = (q) => (q && Array.isArray(q.q) ? q.q.map(Number) : []);
+
+    function watchQueue(shopId) {
+      if (!fbDb || !shopId || queueWatched[shopId]) return;
+      queueWatched[shopId] = true;
+      fbDb.collection("shopQueue").doc(shopId).onSnapshot((doc) => {
+        shopQueues[shopId] = doc.data() || {};
+        renderQueueBanner();
+        renderCustomerOrderTracker();
+        renderMerchantQueueControls();
+        if (shopId === localStorage.getItem(KEYS.merchantSession)) publishQueue(shopId);
+      }, (err) => {
+        queueWatched[shopId] = false;
+        console.warn("watchQueue failed:", err);
+      });
+    }
+
+    function renderQueueBanner() {
+      const el = document.getElementById("shop-queue-banner");
+      if (!el) return;
+      const q = shopQueues[selectedShopId];
+      el.classList.toggle("hidden", !q);
+      if (!q) return;
+      const n = queueList(q).length;
+      el.className = "rounded-xl px-3 py-2 text-xs font-semibold border " + (q.paused
+        ? "bg-rose-50 text-rose-700 border-rose-300"
+        : n ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200");
+      el.textContent = q.paused
+        ? "⏸️ ร้านพักรับออเดอร์ชั่วคราว"
+        : n ? `⏳ มี ${n} คิวรออยู่ อาหารของคุณจะเสร็จในประมาณ ${(n + 1) * queueMinutes(q)} นาที (ยังไม่รวมเวลาส่ง)`
+            : "✓ ตอนนี้ไม่มีคิวรอ";
+    }
+
+    function queueTextFor(order) {
+      if (isClosed(order.status) || order.foodReady) return "";
+      watchQueue(order.shopId);
+      const q = shopQueues[order.shopId];
+      if (!q) return "";
+      if (order.status === "pending_payment") return `รอร้านยืนยันยอด • ตอนนี้มี ${queueList(q).length} คิว`;
+      const ahead = queueList(q).filter(t => t < Number(order.createdAtMs)).length;
+      return `${ahead ? `เหลืออีก ${ahead} คิวก่อนของคุณ` : "ถึงคิวของคุณแล้ว"} • ประมาณ ${(ahead + 1) * queueMinutes(q)} นาที`;
+    }
+
+    // ฝั่งร้าน: ส่งรายการคิวขึ้นเซิร์ฟเวอร์เมื่อเปลี่ยน
+    function publishQueue(shopId) {
+      const q = shopQueues[shopId];
+      if (!fbDb || !q) return;
+      const list = getOrders()
+        .filter(o => o.shopId === shopId && o.status !== "pending_payment" && !isClosed(o.status) && !o.foodReady)
+        .map(o => Number(o.createdAtMs) || 0)
+        .sort((a, b) => a - b);
+      const key = shopId + JSON.stringify(list);
+      if (JSON.stringify(list) === JSON.stringify(queueList(q)) || key === lastQueueSent) return;
+      lastQueueSent = key;
+      fbDb.collection("shopQueue").doc(shopId).set({ q: list }, { merge: true })
+        .catch((err) => { lastQueueSent = ""; console.warn("publishQueue failed:", err); });
+    }
+
+    function renderMerchantQueueControls() {
+      const q = shopQueues[localStorage.getItem(KEYS.merchantSession)] || {};
+      const info = document.getElementById("merch-queue-info");
+      const input = document.getElementById("merch-queue-min");
+      const btn = document.getElementById("merch-pause-btn");
+      if (!info || !input || !btn) return;
+      info.textContent = `คิวรอทำ: ${queueList(q).length}`;
+      if (document.activeElement !== input) input.value = queueMinutes(q);
+      btn.textContent = q.paused ? "▶️ เปิดรับออเดอร์ต่อ" : "⏸️ พักรับออเดอร์";
+      btn.className = "px-3 py-2 rounded-xl text-xs font-bold text-white " + (q.paused ? "bg-emerald-600" : "bg-rose-600");
+    }
+
+    async function saveQueueSetting(data) {
+      const shopId = localStorage.getItem(KEYS.merchantSession);
+      if (!shopId || !fbDb) return;
+      try {
+        await fbDb.collection("shopQueue").doc(shopId).set(data, { merge: true });
+      } catch (err) {
+        console.warn("saveQueueSetting failed:", err);
+        alert("บันทึกไม่สำเร็จ: ตรวจว่า Publish Firestore Rules ชุดใหม่แล้ว และล็อกอินร้านอยู่");
+      }
+    }
+    function toggleShopPause() {
+      const q = shopQueues[localStorage.getItem(KEYS.merchantSession)] || {};
+      saveQueueSetting({ paused: !q.paused });
+    }
+    function saveQueueMinutes(value) {
+      saveQueueSetting({ perMin: queueMinutes({ perMin: value }) });
     }
 
     // ---------- ประกาศความเป็นส่วนตัว & ข้อตกลง ----------
