@@ -263,6 +263,7 @@
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="openSalesReport()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold">📊 สรุปยอดรายวัน / รายเดือน</button>
           <span id="merch-queue-info" class="text-sm font-bold text-slate-800">คิวรอทำ: -</span>
           <label class="text-xs text-slate-600">นาทีต่อคิว
             <input id="merch-queue-min" type="number" min="1" max="120" value="10" onchange="saveQueueMinutes(this.value)" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs">
@@ -2064,6 +2065,7 @@ service cloud.firestore {
                 <div>
                   <span class="font-mono font-bold text-blue-700">${o.id}</span>
                   <span class="text-xs text-slate-500 ml-2">สั่งเวลา ${o.timestamps.createdAt}</span>
+                  <button type="button" onclick="openSlip('${o.id}')" class="ml-2 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-white">🖨️ พิมพ์สลิป</button>
                   ${o.hasOwnRider ? `<span class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">ร้านมีไรเดอร์พร้อมส่ง</span>` : ""}
                 </div>
                 <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">${STATUS_LABEL[o.status]}</span>
@@ -2172,6 +2174,7 @@ service cloud.firestore {
                       <div><strong>ไรเดอร์:</strong> ${o.rider ? `${o.rider.name} (${o.rider.winOrPlate}, โทร ${o.rider.phone})` : "-"}</div>
                       <div><strong>เวลา:</strong> รับงาน ${o.timestamps.riderAcceptedAt || "-"} • ร้านยืนยันส่งมอบ ${o.timestamps.merchantRiderConfirmAt || "-"} • รับของ ${o.timestamps.pickedUpAt || "-"} • ปิดงาน ${o.timestamps.closedAt || o.timestamps.deliveredAt || "-"}</div>
                       ${o.pickupPhotoUrl ? `<img src="${resolveMediaUrl(o.pickupPhotoUrl)}" class="w-24 h-24 object-cover rounded-lg border mt-1" alt="pickup">` : ""}
+                      <button type="button" onclick="openSlip('${o.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold">🖨️ พิมพ์สลิป</button>
                       ${o.dispute ? `<div class="text-rose-700 font-semibold">ข้อพิพาท (${o.dispute.faultParty}): ${o.dispute.reason}</div>` : ""}
                     </div>` : ""}
                 </div>`;
@@ -4741,5 +4744,193 @@ service cloud.firestore {
       </div>
     </div>
   </div>
+<!-- ===== พิมพ์สลิป & สรุปยอดร้าน (แยกสคริปต์) ===== -->
+<style>
+  #print-area { display: none; }
+  @media print {
+    @page { margin: 0; }
+    body { background: #fff !important; }
+    body > *:not(#print-area) { display: none !important; }
+    #print-area { display: block !important; color: #000; font-size: 12px; line-height: 1.4; padding: 2mm; }
+  }
+</style>
+<script>
+  const escHtml = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (n) => Number(n || 0).toFixed(2);
+  const localDay = (ms) => {
+    const d = new Date(Number(ms));
+    if (!ms || isNaN(d)) return "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  function closeOverlay(id) { document.getElementById(id)?.remove(); }
+  function makeOverlay(id, inner) {
+    closeOverlay(id);
+    const box = document.createElement("div");
+    box.id = id;
+    box.className = "fixed inset-0 bg-black/60 flex items-center justify-center p-3";
+    box.style.zIndex = "2000";
+    box.innerHTML = `<div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-4 space-y-3">${inner}</div>`;
+    document.body.appendChild(box);
+  }
+
+  // ---------- สลิป ----------
+  function slipHtml(o) {
+    const shop = getShopById(o.shopId);
+    const fee = Number(o.riderFee || 0), tip = Number(o.tipFee || 0), total = Number(o.totalAmount || 0);
+    const row = (a, b) => `<div style="display:flex;justify-content:space-between;gap:6px"><span>${a}</span><span style="white-space:nowrap">${b}</span></div>`;
+    const line = `<div style="border-top:1px dashed #000;margin:4px 0"></div>`;
+    const items = (o.items || []).map(i => row(`${escHtml(i.name)} x${Number(i.qty)}`, i.price != null ? money(i.price * i.qty) : "")).join("");
+    const c = o.customer || {};
+    return `
+      <div style="text-align:center;font-weight:700;font-size:14px">${escHtml(shop?.name || o.shopName || "")}</div>
+      <div style="text-align:center">ใบรายการสั่งซื้อ</div>
+      ${line}
+      <div style="font-weight:700;font-size:18px;text-align:center">#${escHtml(String(o.id).slice(-4))}</div>
+      <div>รหัส: ${escHtml(o.id)}</div>
+      <div>วันที่: ${escHtml(localDay(o.createdAtMs))} ${escHtml(o.timestamps?.createdAt || "")}</div>
+      ${line}${items}${line}
+      ${row("ค่าอาหาร/บริการ", money(total - fee - tip))}
+      ${row("ค่าส่ง", money(fee))}
+      ${tip ? row("ช่วยน้ำมัน/ฝนตก", money(tip)) : ""}
+      <div style="font-weight:700;font-size:14px">${row("ยอดรวม", money(total) + " บ.")}</div>
+      ${line}
+      <div><b>${o.deliveryMode === "pickup" ? "รับเองที่ร้าน" : "จัดส่ง"}</b></div>
+      <div>${escHtml(c.name)} ${escHtml(c.phone)}</div>
+      ${o.deliveryMode === "pickup" ? "" : `<div>${escHtml(c.address)}</div>`}
+      ${line}
+      <div style="text-align:center">ขอบคุณที่อุดหนุนค่ะ</div>
+      <div style="text-align:center;font-size:10px">เอกสารนี้ไม่ใช่ใบกำกับภาษี</div>`;
+  }
+
+  function openSlip(orderId) {
+    const o = getOrders().find(x => x.id === orderId) || salesOrders.find(x => x.id === orderId);
+    if (!o) return alert("ไม่พบบิลนี้");
+    let width = "58";
+    try { width = localStorage.getItem("zd_slip_width") || "58"; } catch {}
+    makeOverlay("slip-modal", `
+      <div class="flex gap-2">
+        ${["58", "80"].map(w => `<button type="button" onclick="setSlipWidth('${w}','${o.id}')" class="flex-1 py-2 rounded-xl text-xs font-bold ${w === width ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700"}">กระดาษ ${w} มม.</button>`).join("")}
+      </div>
+      <div class="border border-dashed rounded-lg p-2 mx-auto text-xs" style="width:${width}mm;max-width:100%">${slipHtml(o)}</div>
+      <button type="button" onclick="printSlip('${o.id}','${width}')" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold">🖨️ พิมพ์</button>
+      <button type="button" onclick="closeOverlay('slip-modal')" class="w-full py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-semibold">ปิด</button>`);
+  }
+  function setSlipWidth(w, orderId) {
+    try { localStorage.setItem("zd_slip_width", w); } catch {}
+    openSlip(orderId);
+  }
+  function printSlip(orderId, width) {
+    const o = getOrders().find(x => x.id === orderId) || salesOrders.find(x => x.id === orderId);
+    if (!o) return;
+    let area = document.getElementById("print-area");
+    if (!area) { area = document.createElement("div"); area.id = "print-area"; document.body.appendChild(area); }
+    area.style.width = (width === "80" ? 72 : 48) + "mm";
+    area.innerHTML = slipHtml(o);
+    window.print();
+  }
+
+  // ---------- สรุปยอดร้าน ----------
+  let salesOrders = [];
+  let salesMode = "day";
+
+  async function openSalesReport() {
+    const shopId = localStorage.getItem(KEYS.merchantSession);
+    if (!shopId || !fbDb) return alert("กรุณาล็อกอินร้านและเชื่อมต่ออินเทอร์เน็ต");
+    const today = localDay(Date.now());
+    makeOverlay("sales-modal", `
+      <h3 class="font-bold text-lg">📊 สรุปยอดร้าน</h3>
+      <div class="flex gap-2">
+        <button type="button" id="sales-day-btn" onclick="setSalesMode('day')" class="flex-1 py-2 rounded-xl text-sm font-bold">รายวัน</button>
+        <button type="button" id="sales-month-btn" onclick="setSalesMode('month')" class="flex-1 py-2 rounded-xl text-sm font-bold">รายเดือน</button>
+      </div>
+      <input id="sales-day" type="date" value="${today}" onchange="renderSales()" class="w-full border rounded-xl px-3 py-2 text-sm">
+      <input id="sales-month" type="month" value="${today.slice(0, 7)}" onchange="renderSales()" class="w-full border rounded-xl px-3 py-2 text-sm">
+      <div id="sales-body" class="text-sm text-slate-500">กำลังโหลดข้อมูล...</div>
+      <button type="button" onclick="downloadSalesCsv()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">⬇️ ดาวน์โหลดไฟล์ Excel (CSV)</button>
+      <button type="button" onclick="closeOverlay('sales-modal')" class="w-full py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-semibold">ปิด</button>`);
+    salesOrders = [];
+    salesMode = "day";
+    setSalesMode("day", true);
+    try {
+      const snap = await fbDb.collection("orders").where("shopId", "==", shopId).get();
+      snap.forEach(d => salesOrders.push(d.data()));
+      renderSales();
+    } catch (err) {
+      console.warn("sales report failed:", err);
+      const body = document.getElementById("sales-body");
+      if (body) body.textContent = "โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่";
+    }
+  }
+
+  function setSalesMode(mode, skipRender) {
+    salesMode = mode;
+    ["day", "month"].forEach(m => {
+      document.getElementById(`sales-${m}-btn`).className = "flex-1 py-2 rounded-xl text-sm font-bold " + (m === mode ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700");
+      document.getElementById(`sales-${m}`).classList.toggle("hidden", m !== mode);
+    });
+    if (!skipRender) renderSales();
+  }
+
+  // นับเฉพาะบิลที่ปิดงานสำเร็จ
+  function salesRows() {
+    const key = document.getElementById(`sales-${salesMode}`)?.value || "";
+    return salesOrders
+      .filter(o => (o.status === "delivered" || o.status === "picked_up_by_customer") && key && localDay(o.createdAtMs).startsWith(key))
+      .sort((a, b) => a.createdAtMs - b.createdAtMs);
+  }
+  const riderPay = (o) => Number(o.riderFee || 0) + Number(o.tipFee || 0);
+  const riderName = (o) => o.hasOwnRider ? "ไรเดอร์ของร้าน" : (o.rider ? `${o.rider.name} (${o.rider.phone})` : "");
+
+  function renderSales() {
+    const body = document.getElementById("sales-body");
+    if (!body) return;
+    const rows = salesRows();
+    const total = rows.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+    const delivery = rows.reduce((s, o) => s + riderPay(o), 0);
+    const riders = {};
+    rows.forEach(o => {
+      if (!riderPay(o)) return;
+      const k = riderName(o) || "ไม่ระบุไรเดอร์";
+      if (!riders[k]) riders[k] = { n: 0, sum: 0 };
+      riders[k].n++;
+      riders[k].sum += riderPay(o);
+    });
+    const line = (a, b, cls = "") => `<div class="flex justify-between gap-2 py-1 border-b ${cls}"><span>${a}</span><span class="font-bold whitespace-nowrap">${b}</span></div>`;
+    body.className = "text-sm text-slate-700";
+    body.innerHTML = `
+      ${line("จำนวนบิลที่สำเร็จ", rows.length)}
+      ${line("ยอดรับโอนรวม", money(total) + " บ.")}
+      ${line("ค่าส่ง + ทิป (ของไรเดอร์)", money(delivery) + " บ.")}
+      ${line("ยอดค่าอาหารของร้าน", money(total - delivery) + " บ.", "text-emerald-700 text-base")}
+      <div class="font-bold mt-3">ค่าส่งแยกตามไรเดอร์</div>
+      ${Object.keys(riders).length ? Object.entries(riders).map(([k, v]) => line(`${escHtml(k)} • ${v.n} รอบ`, money(v.sum) + " บ.")).join("") : `<div class="text-slate-500 py-1">ไม่มี</div>`}
+      <p class="text-[11px] text-slate-500 mt-2">สรุปจากบิลในแอป กรุณาเทียบกับยอดเงินเข้าบัญชีจริง</p>`;
+  }
+
+  function downloadSalesCsv() {
+    const rows = salesRows();
+    if (!rows.length) return alert("ไม่มีข้อมูลในช่วงที่เลือก");
+    // กันสูตรแฝงใน Excel จากข้อความที่ลูกค้ากรอก
+    const cell = (v) => {
+      let s = String(v ?? "");
+      if (/^[=+\-@]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const data = [["วันที่", "เวลา", "รหัสบิล", "รายการ", "ยอดรวม", "ค่าส่ง+ทิป", "ค่าอาหาร", "ไรเดอร์"]].concat(rows.map(o => [
+      localDay(o.createdAtMs), o.timestamps?.createdAt || "", o.id,
+      (o.items || []).map(i => `${i.name} x${i.qty}`).join(", "),
+      money(o.totalAmount), money(riderPay(o)), money(Number(o.totalAmount || 0) - riderPay(o)), riderName(o)
+    ]));
+    const blob = new Blob(["\ufeff" + data.map(r => r.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `sales-${localStorage.getItem(KEYS.merchantSession)}-${document.getElementById(`sales-${salesMode}`).value}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+</script>
 </body>
 </html>
