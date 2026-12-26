@@ -59,12 +59,12 @@
 
       <!-- Direct Nav: หน้าหลัก (no dropdown) + Role Switcher -->
       <nav class="flex items-center bg-blue-800/70 p-1 rounded-xl gap-1 text-xs sm:text-sm font-medium">
-        <button id="btn-home-menu" onclick="goHomeDirect()" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 font-bold shadow-sm hover:bg-amber-300 transition">
+        <button id="btn-home-menu" style="display:none" onclick="goHomeDirect()" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 font-bold shadow-sm hover:bg-amber-300 transition">
           หน้าหลัก
         </button>
-        <button id="tab-customer" onclick="switchRole('customer'); if(currentCustomerMode==='news') filterCategory('ทั้งหมด');" class="px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition">ลูกค้า</button>
-        <button id="tab-merchant" onclick="switchRole('merchant')" class="px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition">ร้านค้า</button>
-        <button id="tab-rider" onclick="switchRole('rider')" class="px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition">ไรเดอร์</button>
+        <button id="tab-customer" style="display:none" onclick="switchRole('customer'); if(currentCustomerMode==='news') filterCategory('ทั้งหมด');" class="px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition">ลูกค้า</button>
+        <button id="tab-merchant" style="display:none" onclick="switchRole('merchant')" class="px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition">ร้านค้า</button>
+        <button id="tab-rider" style="display:none" onclick="switchRole('rider')" class="px-3 py-1.5 rounded-lg text-blue-100 hover:bg-blue-700 transition">ไรเดอร์</button>
       </nav>
     </div>
   </header>
@@ -1314,6 +1314,12 @@ service cloud.firestore {
         // ลูกค้า: แยกตัวออกจากร้านค้า/ไรเดอร์
         tabMerchant.style.display = "none";
         tabRider.style.display = "none";
+      } else {
+        // ยังไม่ได้เลือกบทบาท: ซ่อนทุกปุ่ม (แอดมินเหลือปุ่มหน้าหลักไว้)
+        tabCustomer.style.display = "none";
+        tabMerchant.style.display = "none";
+        tabRider.style.display = "none";
+        if (btnHome && currentRole !== "admin") btnHome.style.display = "none";
       }
     }
 
@@ -1368,6 +1374,8 @@ service cloud.firestore {
     function closeRiderLoginModal() {
       const modal = document.getElementById("rider-login-modal");
       if (modal) modal.classList.add("hidden");
+      // ปิดโดยยังไม่มีบทบาท ให้กลับไปหน้าเลือกบทบาท
+      if (!localStorage.getItem(KEYS.savedRole)) resetSavedRole();
     }
 
     async function openRiderNewRegisterFromModal() {
@@ -1378,8 +1386,8 @@ service cloud.firestore {
       if (riderHeartbeatTimer) { clearInterval(riderHeartbeatTimer); riderHeartbeatTimer = null; }
       localStorage.removeItem(KEYS.riderProfile);
       localStorage.removeItem(KEYS.riderDocs);
-      closeRiderLoginModal();
       localStorage.setItem(KEYS.savedRole, "rider");
+      closeRiderLoginModal();
       applyNavVisibility("rider");
       switchRole("rider");
       const det = document.getElementById("rider-reg-details");
@@ -1446,6 +1454,7 @@ service cloud.firestore {
         localStorage.removeItem(KEYS.riderProfile);
         localStorage.removeItem(KEYS.riderDocs);
         localStorage.removeItem(KEYS.savedRole);
+        applyNavVisibility(null);
         updateRiderOnlineToggleUI(false);
         const modal = document.getElementById("role-picker-modal");
         if (modal) modal.classList.remove("hidden");
@@ -1472,6 +1481,7 @@ service cloud.firestore {
 
     function resetSavedRole() {
       localStorage.removeItem(KEYS.savedRole);
+      applyNavVisibility(null);
       const modal = document.getElementById("role-picker-modal");
       if (modal) modal.classList.remove("hidden");
     }
@@ -4935,6 +4945,7 @@ service cloud.firestore {
       switchRole("customer");
       setCustomerMode("news");
       window.scrollTo({ top: 0, behavior: "smooth" });
+      if (!localStorage.getItem(KEYS.savedRole)) resetSavedRole(); // ยังไม่มีบทบาท ให้เลือกก่อน
     }
 
     function renderNewsAndAds() {
@@ -5279,6 +5290,7 @@ service cloud.firestore {
       applyNavVisibility(roleParam);
       switchRole(roleParam);
     } else {
+      applyNavVisibility(localStorage.getItem(KEYS.savedRole)); // จัดปุ่มมุมขวาบนตั้งแต่เปิดแอป
       const modal = document.getElementById("role-picker-modal");
       if (modal) modal.classList.remove("hidden");
     }
@@ -5557,6 +5569,7 @@ service cloud.firestore {
                 <button onclick="adminSetRiderStatus('${escapeHtml(r.id)}','approved')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px]">อนุมัติ</button>
                 <button onclick="adminSetRiderStatus('${escapeHtml(r.id)}','pending')" class="px-2 py-1 rounded-lg bg-amber-500 text-white font-bold text-[10px]">รออนุมัติ</button>
                 <button onclick="adminSetRiderStatus('${escapeHtml(r.id)}','suspended')" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-bold text-[10px]">ระงับ</button>
+                <button type="button" data-rider="${escapeHtml(r.id)}" data-name="${escapeHtml(r.name || "(ไม่มีชื่อ)")}" data-docs="${r.docs && (r.docs.idCard || r.docs.vehicle) ? "1" : ""}" onclick="adminDeleteRider(this)" class="px-2 py-1 rounded-lg bg-slate-800 text-white font-bold text-[10px]">🗑️ ลบ</button>
               </div>
             </div>`;
         }).join("");
@@ -5572,6 +5585,31 @@ service cloud.firestore {
         loadAdminRidersList();
       } catch (err) {
         alert("อัปเดตสถานะไรเดอร์ไม่สำเร็จ: " + (err.message || err));
+      }
+    }
+
+    // ลบไรเดอร์ออกจากระบบ (บิลเก่าและยอดขายยังอยู่) ลบไม่ได้ถ้ายังถืองานส่งค้าง
+    async function adminDeleteRider(btn) {
+      if (!adminReady()) return;
+      const id = btn.dataset.rider;
+      const note = btn.dataset.docs ? "\n\n⚠️ ยังมีรูปเอกสารอยู่ รูปจะถูกลบไปด้วย ถ้าต้องเก็บ ให้กดพิมพ์ / บันทึก PDF ก่อน" : "";
+      if (!confirm(`ลบไรเดอร์ "${btn.dataset.name}" ถาวรใช่ไหม?\nID: ${id}${note}`)) return;
+      btn.disabled = true;
+      try {
+        const jobs = await fbDb.collection("orders").where("riderUid", "==", id).where("status", "in", ["rider_accepted", "rider_picked_up"]).get();
+        if (!jobs.empty) {
+          btn.disabled = false;
+          return alert("ยังลบไม่ได้ ไรเดอร์คนนี้มีงานค้างอยู่:\n" + jobs.docs.map(d => d.id).join("\n"));
+        }
+        const tokens = await fbDb.collection("pushTokens").where("uid", "==", id).get();
+        const batch = fbDb.batch();
+        tokens.forEach(d => batch.delete(d.ref));
+        batch.delete(fbDb.collection("riders").doc(id));
+        await batch.commit();
+        loadAdminRidersList();
+      } catch (err) {
+        btn.disabled = false;
+        alert("ลบไม่สำเร็จ: " + (err.message || err));
       }
     }
 
@@ -5646,7 +5684,18 @@ service cloud.firestore {
       if (riderSelfUnsub) { try { riderSelfUnsub(); } catch {} riderSelfUnsub = null; }
       if (!fbDb || !uid) return;
       riderSelfUnsub = fbDb.collection("riders").doc(uid).onSnapshot((doc) => {
-        if (!doc.exists) return;
+        if (!doc.exists) {
+          // แอดมินลบบัญชีแล้ว: เครื่องไรเดอร์ต้องไม่ค้างสถานะอนุมัติ
+          const old = getRider();
+          if (old && old.approvalStatus === "approved" && !(doc.metadata && doc.metadata.fromCache)) {
+            writeJSON(KEYS.riderProfile, Object.assign({}, old, { approvalStatus: "pending", isOnline: false }));
+            stopRiderHeartbeat();
+            updateRiderOnlineToggleUI(false);
+            restartOrdersSync();
+            if (currentRole === "rider") renderRiderView();
+          }
+          return;
+        }
         const d = doc.data() || {};
         const cur = getRider() || {};
         const changed = cur.approvalStatus !== d.approvalStatus;
