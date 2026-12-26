@@ -696,6 +696,19 @@
           <div id="admin-order-result" class="space-y-2 text-xs text-slate-700"></div>
         </div>
 
+        <details class="bg-white rounded-2xl border border-rose-200 shadow-sm overflow-hidden">
+          <summary class="px-5 py-3.5 font-bold text-sm text-rose-700 cursor-pointer select-none bg-rose-50">🧹 ลบบิลทดสอบ / ล้างยอดเก่า</summary>
+          <div class="p-4 space-y-2 text-xs">
+            <p class="text-slate-600">ลบบิลทั้งหมดตั้งแต่แรกจนถึงวันที่เลือก (รวมวันนั้น) ยอดสรุปของร้านจะหายไปด้วย กู้คืนไม่ได้</p>
+            <label class="block font-semibold">รหัสร้าน (เว้นว่าง = ทุกร้าน)
+              <input id="purge-shop" type="text" placeholder="เช่น s002" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2"></label>
+            <label class="block font-semibold">ลบบิลถึงวันที่
+              <input id="purge-date" type="date" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2"></label>
+            <button type="button" onclick="adminPurgeOrders(this)" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-bold">ตรวจจำนวนก่อนลบ</button>
+            <p id="purge-msg" class="font-bold text-slate-700"></p>
+          </div>
+        </details>
+
         <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <summary class="px-5 py-3.5 font-bold text-sm text-slate-800 cursor-pointer select-none bg-slate-50">⚙️ ตั้งค่าระบบเสริม (R2 / แจ้งเตือน) ไม่บังคับ</summary>
           <div class="p-4 space-y-2 text-xs">
@@ -3851,6 +3864,52 @@ service cloud.firestore {
           : (mode === "id" ? "ไม่พบเลขบิลนี้" : "ไม่พบบิลตามตัวกรอง");
       } catch (err) {
         box.textContent = "ค้นหาไม่สำเร็จ: " + (err.message || err);
+      }
+    }
+
+    // ลบบิลทดสอบเป็นชุด: นับและสรุปให้ดูก่อน แล้วต้องพิมพ์จำนวนบิลเพื่อยืนยัน
+    async function adminPurgeOrders(btn) {
+      if (!adminReady()) return;
+      const shopId = document.getElementById("purge-shop").value.trim().toLowerCase();
+      const until = document.getElementById("purge-date").value;
+      const msg = document.getElementById("purge-msg");
+      if (shopId && !/^s\d{3,}$/.test(shopId)) return alert("รหัสร้านไม่ถูกต้อง เช่น s002");
+      if (!until) return alert("กรุณาเลือกวันที่");
+      if (until > dayOffset(0)) return alert("เลือกวันที่ในอนาคตไม่ได้");
+      btn.disabled = true;
+      msg.textContent = "กำลังตรวจ...";
+      let done = 0;
+      try {
+        const col = fbDb.collection("orders");
+        const snap = await (shopId ? col.where("shopId", "==", shopId) : col).get();
+        // บิลรุ่นเก่าที่ไม่มีวันที่ ให้นับว่าเก่า
+        const docs = snap.docs.filter(d => String(d.data().date || localDay(d.data().createdAtMs) || "") <= until);
+        if (!docs.length) { msg.textContent = "ไม่พบบิลในช่วงนี้"; return; }
+        const list = docs.map(d => d.data());
+        const sold = list.filter(o => o.status === "delivered" || o.status === "picked_up_by_customer");
+        const sum = sold.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
+        const open = list.filter(o => !isClosed(o.status)).length;
+        const shops = [...new Set(list.map(o => String(o.shopId || "-")))].sort().join(", ");
+        msg.textContent = `พบ ${docs.length} บิล • ร้าน ${shops}`;
+        const typed = prompt(`จะลบถาวร ${docs.length} บิล (ถึงวันที่ ${until})\nร้าน: ${shops}\nบิลสำเร็จ ${sold.length} ใบ รวม ${sum.toFixed(2)} บ.${open ? `\n⚠️ มีบิลที่ยังไม่ปิดงาน ${open} ใบ` : ""}\n\nพิมพ์ตัวเลข ${docs.length} เพื่อยืนยัน`);
+        if ((typed || "").trim() !== String(docs.length)) { msg.textContent = "ยกเลิก ยังไม่ได้ลบอะไร"; return; }
+        for (let i = 0; i < docs.length; i += 80) {
+          const part = docs.slice(i, i + 80);
+          const batch = fbDb.batch();
+          part.forEach(d => {
+            ["slip", "dropoff"].forEach(k => batch.delete(d.ref.collection("photos").doc(k)));
+            ["pickup", "delivery", "case"].forEach(k => batch.delete(d.ref.collection("private").doc(k)));
+            batch.delete(d.ref);
+          });
+          await batch.commit();
+          done += part.length;
+          msg.textContent = `ลบแล้ว ${done}/${docs.length} บิล`;
+        }
+        msg.textContent = `✓ ลบเรียบร้อย ${done} บิล`;
+      } catch (err) {
+        msg.textContent = `ลบไปแล้ว ${done} บิล แล้วเกิดปัญหา: ${err.message || err}`;
+      } finally {
+        btn.disabled = false;
       }
     }
 
