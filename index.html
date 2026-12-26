@@ -127,6 +127,7 @@
           <button onclick="setCustomerMode('news')" class="text-sm font-semibold text-blue-700 hover:underline">← กลับหน้าข่าวสาร</button>
           <span id="shop-list-count" class="text-xs font-medium text-slate-500"></span>
         </div>
+        <button type="button" onclick="openLegal('guide-customer')" class="w-full py-2.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-sm font-bold">📖 วิธีใช้ & กติกาการสั่ง</button>
         <div id="shop-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
 
@@ -206,7 +207,14 @@
                 <input id="cust-address" type="text" placeholder="รายละเอียดจุดส่ง / ซอย / จุดสังเกต" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
               </div>
 
-              <button onclick="placeOrder()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow transition">ยืนยันสั่งซื้อ & แสดง QR ยอดรวม</button>
+              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-xs text-amber-900 space-y-0.5">
+                <div class="font-bold">ก่อนสั่ง โปรดทราบ</div>
+                <div>• ดูจำนวนคิวและเวลารอก่อนสั่ง</div>
+                <div>• เมื่อร้านยืนยันยอดแล้ว ยกเลิกเพราะรอนานตามคิวที่แจ้งไว้ไม่ได้</div>
+                <div>• ร้านทำให้ไม่ได้ ของผิดหรือเสียหาย ไม่ได้รับของ หรือช้าเกินสมควร ติดต่อร้านเพื่อขอคืนเงิน</div>
+                <button type="button" onclick="openLegal('guide-customer')" class="underline text-blue-700 font-bold">📖 วิธีใช้ & กติกา</button>
+              </div>
+              <button onclick="placeOrder()"class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow transition">ยืนยันสั่งซื้อ & แสดง QR ยอดรวม</button>
               <p class="text-[11px] text-slate-500 text-center">การสั่งซื้อถือว่ายอมรับ<button type="button" onclick="openLegal('terms')" class="underline text-blue-600">ข้อตกลงการใช้บริการ</button> และรับทราบ<button type="button" onclick="openLegal('privacy')" class="underline text-blue-600">ประกาศความเป็นส่วนตัว</button></p>
             </div>
           </div>
@@ -232,6 +240,7 @@
             <input id="login-shop-pin" type="password" placeholder="กรอกรหัส PIN ร้านค้า" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
           </div>
           <button onclick="merchantLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl">เข้าสู่ระบบ</button>
+          <button type="button" onclick="openLegal('guide-shop')" class="w-full py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-sm font-bold">📖 วิธีใช้สำหรับร้านค้า</button>
           <p class="text-[11px] text-slate-500 text-center"><button type="button" onclick="openLegal('terms')" class="underline text-blue-600">ข้อตกลงการใช้บริการ</button> • <button type="button" onclick="openLegal('privacy')" class="underline text-blue-600">ประกาศความเป็นส่วนตัว</button></p>
         </div>
       </div>
@@ -264,6 +273,7 @@
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2">
           <button type="button" onclick="openSalesReport()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold">📊 สรุปยอดรายวัน / รายเดือน</button>
+          <button type="button" onclick="openLegal('guide-shop')" class="w-full py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-sm font-bold">📖 วิธีใช้ & กติการ้าน</button>
           <span id="merch-queue-info" class="text-sm font-bold text-slate-800">คิวรอทำ: -</span>
           <label class="text-xs text-slate-600">นาทีต่อคิว
             <input id="merch-queue-min" type="number" min="1" max="120" value="10" onchange="saveQueueMinutes(this.value)" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs">
@@ -371,7 +381,8 @@
         </div>
         <div class="flex flex-wrap gap-2 text-xs items-center">
           <button type="button" id="rider-online-toggle-btn" onclick="toggleRiderOnline()" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-bold border border-slate-300 hover:bg-slate-300">⚫ ออฟไลน์ / พักเบรก</button>
-          <button type="button" onclick="enablePush('rider')" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 font-bold">🔔 เปิดแจ้งเตือน</button>
+          <button type="button" onclick="openLegal('guide-rider')" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold">📖 วิธีใช้</button>
+          <button type="button" onclick="enablePush('rider')"class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 font-bold">🔔 เปิดแจ้งเตือน</button>
           <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium">อนุมัติโดยแอดมินเท่านั้น (Firestore)</span>
           <button type="button" onclick="syncRiderStatusFromFirestore()" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-semibold hover:bg-blue-100">รีเฟรชสถานะ</button>
           <button type="button" onclick="riderLogout()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold hover:bg-rose-100">สลับบัญชี / ออก</button>
@@ -3889,11 +3900,27 @@ service cloud.firestore {
 
     // ---------- ประกาศความเป็นส่วนตัว & ข้อตกลง ----------
     // ใส่ชื่อผู้ดูแลแพลตฟอร์มและช่องทางติดต่อที่นี่
-    const LEGAL = { operator: "สุพร สุบินทรีย์", contact: "โทร 0805657899 • onizukath@gmail.com", line: "https://line.me/ti/p/basmRSKRzV", lineQr: "line-qr.jpg", updated: "25 ธันวาคม 2569" };
+    const LEGAL = { operator: "สุพร สุบินทรีย์", contact: "โทร 0805657899 • onizukath@gmail.com", line: "https://line.me/ti/p/basmRSKRzV", lineQr: "line-qr.jpg", updated: "26 ธันวาคม 2569" };
+    const GUIDES = {
+      "guide-customer": ["วิธีใช้สำหรับลูกค้า", [
+        ["ขั้นตอนสั่งซื้อ", ["1. เลือกร้าน แล้วเลือกเมนูใส่ตะกร้า", "2. เลือก ให้ไรเดอร์ส่ง หรือ รับเองที่ร้าน", "3. ปักจุดส่ง กรอกชื่อ เบอร์โทร และจุดสังเกต", "4. กดยืนยันสั่งซื้อ โอนเข้าบัญชีร้าน แล้วแนบสลิป", "5. ติดตามสถานะและคิวที่ด้านบนหน้าจอ"]],
+        ["กติกา", ["ดูจำนวนคิวและเวลารอก่อนสั่ง", "เมื่อร้านยืนยันยอดแล้ว ยกเลิกเพราะรอนานตามคิวที่แจ้งไว้ไม่ได้", "ร้านทำให้ไม่ได้ อาหารผิดหรือเสียหาย ไม่ได้รับของ หรือช้าเกินสมควร ติดต่อร้านเพื่อขอคืนเงิน", "ตกลงกันไม่ได้ ติดต่อ สคบ. สายด่วน 1166"]]
+      ]],
+      "guide-shop": ["วิธีใช้สำหรับร้านค้า", [
+        ["เริ่มต้น", ["1. เข้าสู่ระบบด้วยรหัสร้านและ PIN", "2. ปักหมุดร้าน (ไม่ปัก ลูกค้าสั่งส่งไม่ได้)", "3. ใส่เมนู รูป และ QR หรือเลขบัญชีรับเงิน"]],
+        ["เมื่อมีออเดอร์", ["1. ตรวจเงินเข้าบัญชี แล้วกดยืนยันยอด", "2. ทำเสร็จ กด ออเดอร์เสร็จแล้ว", "3. มอบของ แล้วกดยืนยันว่าไรเดอร์รับไป หรือลูกค้ามารับแล้ว"]],
+        ["กติกา", ["ทำตามคิว และพักรับออเดอร์เมื่อทำไม่ทัน", "ถ้าร้านยกเลิกหลังรับเงิน ต้องโอนคืนลูกค้าเอง", "ร้านรับผิดชอบคุณภาพอาหาร ราคา และข้อมูลในเมนู"]]
+      ]],
+      "guide-rider": ["วิธีใช้สำหรับไรเดอร์", [
+        ["ขั้นตอน", ["1. สมัคร แนบรูปบัตรและรูปรถ รอแอดมินอนุมัติ", "2. เปิดสถานะ พร้อมรับงาน", "3. กดรับงาน แล้วไปที่ร้าน", "4. รับของและถ่ายรูปบิล/ถุง", "5. ส่งลูกค้า แล้วปิดงานในแอป"]],
+        ["กติกา", ["ไม่จับเงินสดค่าอาหาร", "ต้องถ่ายรูปบิล/ถุงก่อนออกจากร้าน", "ช้า แวะนอกเส้นทาง หรือของหาย ต้องแจ้งเหตุผลและรับผิดชอบ", "ปฏิบัติตามกฎจราจรทุกครั้ง"]]
+      ]]
+    };
     function legalSections(type) {
+      if (GUIDES[type]) return GUIDES[type][1];
       if (type === "terms") return [
         ["บริการของเรา", ["0% เป็นตัวกลางเชื่อมลูกค้า ร้านค้า และไรเดอร์ ไม่หักค่า GP จากร้าน", "ร้านค้าเป็นผู้รับผิดชอบคุณภาพ ความปลอดภัยของอาหาร ราคา และข้อมูลในเมนู"]],
-        ["การสั่งซื้อและชำระเงิน", ["ลูกค้าโอนยอดรวม (ค่าสินค้า + ค่าส่ง) เข้าบัญชีของร้านโดยตรง แพลตฟอร์มไม่ได้ถือเงินของลูกค้า", "กรุณาตรวจชื่อบัญชีก่อนโอน ร้านจะเริ่มเตรียมของเมื่อยืนยันยอดแล้ว", "หากต้องการยกเลิก เปลี่ยนแปลง หรือขอคืนเงิน ให้ติดต่อร้านตามเบอร์ในบิล"]],
+        ["การสั่งซื้อและชำระเงิน", ["ลูกค้าโอนยอดรวม (ค่าสินค้า + ค่าส่ง) เข้าบัญชีของร้านโดยตรง แพลตฟอร์มไม่ได้ถือเงินของลูกค้า", "กรุณาตรวจชื่อบัญชีก่อนโอน ร้านจะเริ่มเตรียมของเมื่อยืนยันยอดแล้ว", "กรุณาดูจำนวนคิวและเวลารอก่อนสั่ง เมื่อร้านยืนยันยอดแล้ว ลูกค้าไม่สามารถยกเลิกเพราะรอนานตามคิวที่แจ้งไว้", "ยกเว้นกรณีร้านทำให้ไม่ได้ อาหารผิดหรือเสียหาย ไม่ได้รับของ หรือช้ากว่าที่แจ้งมากเกินสมควร ให้ติดต่อร้านตามเบอร์ในบิลเพื่อขอคืนเงิน", "หากตกลงกันไม่ได้ ปรึกษาหรือร้องเรียน สคบ. สายด่วน 1166"]],
         ["ค่าส่ง", ["ไม่เกิน 2 กม. 25 บาท, เกิน 2-5 กม. เพิ่ม กม.ละ 5 บาท, เกิน 5 กม. คิด กม.ละ 10 บาทตั้งแต่ กม.แรก (เศษ กม. ปัดขึ้น) ส่งไกลสุด 25 กม.", "ระยะทางเป็นค่าประมาณจากพิกัดร้านถึงจุดส่ง", "ค่าช่วยน้ำมัน/ฝนตก 10 บาท เป็นตัวเลือกของลูกค้า มอบให้ไรเดอร์"]],
         ["ไรเดอร์", ["ต้องได้รับอนุมัติจากแอดมินก่อนรับงาน และปฏิบัติตามกฎจราจรและกฎหมายที่เกี่ยวข้อง", "ไม่จับเงินสดค่าอาหาร และต้องถ่ายรูปบิล/ถุงก่อนออกจากร้าน", "หากช้า แวะนอกเส้นทาง หรือของหาย ไรเดอร์ต้องแจ้งเหตุผลและรับผิดชอบ", "หากร้านทำผิดหรือช้าจนลูกค้าไม่รับ ร้านคืนเงินลูกค้าและจ่ายค่าไรเดอร์ตามบิล"]],
         ["การใช้งานที่ไม่อนุญาต", ["สั่งซื้อเท็จ ใช้สลิปปลอม แก้ไขราคา หรือใช้ข้อมูลของผู้อื่นไปนอกเหนือจากการส่งของ อาจถูกระงับการใช้งาน"]]
@@ -3908,7 +3935,7 @@ service cloud.firestore {
     }
     function openLegal(type) {
       document.getElementById("legal-modal")?.remove();
-      const title = type === "terms" ? "ข้อตกลงการใช้บริการ" : "ประกาศความเป็นส่วนตัว";
+      const title = GUIDES[type] ? GUIDES[type][0] : type === "terms" ? "ข้อตกลงการใช้บริการ" : "ประกาศความเป็นส่วนตัว";
       const body = legalSections(type).map(([h, items]) =>
         `<h4 class="font-bold text-slate-800 mt-3">${h}</h4><ul class="list-disc pl-5 space-y-1">${items.map(t => `<li>${t}</li>`).join("")}</ul>`).join("");
       const box = document.createElement("div");
