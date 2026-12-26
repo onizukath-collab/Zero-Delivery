@@ -3949,7 +3949,7 @@ service cloud.firestore {
     }
 
     async function adminMoveMediaToR2() {
-      if (!R2_CONFIG.workerUrl) return alert("ยังไม่ได้เปิดใช้ R2 ใส่ URL ที่ "ตั้งค่าระบบเสริม" ก่อน");
+      if (!R2_CONFIG.workerUrl) return alert("ยังไม่ได้เปิดใช้ R2 ให้ใส่ URL ที่ตั้งค่าระบบเสริมก่อน");
       if (!adminReady()) return;
       if (!confirm("ย้ายรูปร้านเดิมทั้งหมดไป R2 ใช่ไหม?")) return;
       let moved = 0, failed = 0;
