@@ -139,7 +139,7 @@
 
       <!-- MODE C: INDIVIDUAL SHOP (Enlarged Banner/Logo/Menu + Isolated Cart) -->
       <div id="customer-mode-shop" class="hidden space-y-4">
-        <button onclick="setCustomerMode('list')" class="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100">← กลับไปหน้ารวมร้าน / ข่าวสาร</button>
+        <button id="shop-back-btn" onclick="shopGoBack()" class="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100">← กลับไปหน้ารวมร้าน / ข่าวสาร</button>
 
         <div id="shop-detail-header" class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm"></div>
 
@@ -1336,7 +1336,17 @@ service cloud.firestore {
       }
     }
 
+    // ปุ่มย้อนกลับในหน้าร้าน: ร้านดูตัวอย่างอยู่ = กลับหลังบ้าน, ลูกค้า = กลับหน้ารวมร้าน
+    function shopGoBack() {
+      if (!merchantPreviewActive) return setCustomerMode("list");
+      merchantPreviewActive = false;
+      setCustomerScopeHidden(false);
+      switchRole("merchant");
+    }
+
     function setCustomerScopeHidden(hidden) {
+      const backBtn = document.getElementById("shop-back-btn");
+      if (backBtn) backBtn.textContent = hidden ? "← กลับหน้าจัดการร้าน" : "← กลับไปหน้ารวมร้าน / ข่าวสาร";
       const catBar = document.querySelector("#view-customer > .flex.items-center.gap-2.overflow-x-auto");
       const searchWrap = document.getElementById("customer-search-wrap");
       const newsMode = document.getElementById("customer-mode-news");
@@ -1363,11 +1373,6 @@ service cloud.firestore {
       const shopMode = document.getElementById("customer-mode-shop");
       if (shopMode) {
         shopMode.classList.remove("hidden");
-        const backBtn = shopMode.querySelector("button[onclick*=\"setCustomerMode('list')\"]");
-        if (backBtn) {
-          backBtn.textContent = "← กลับหน้าจัดการร้าน";
-          backBtn.setAttribute("onclick", "merchantPreviewActive=false; setCustomerScopeHidden(false); switchRole('merchant');");
-        }
       }
       renderCustomerOrderTracker();
       applyNavVisibility("merchant");
@@ -2227,6 +2232,20 @@ service cloud.firestore {
       }
       if (!found) return alert("ไม่พบออเดอร์ " + cleanId + " (ดูได้เฉพาะบิลที่สั่งจากเครื่องและเบราว์เซอร์นี้)");
       localStorage.setItem(KEYS.lastOrderId, found.id);
+      trackerPinnedId = found.id;
+      startOrdersRealtimeSync();
+      renderCustomerOrderTracker();
+    }
+
+    // บิลเก่าเกิน 12 ชม. ไม่ค้างบนหน้าลูกค้า ยกเว้นบิลที่ร้านต้องคืนเงิน หรือบิลที่ลูกค้ากดค้นเอง
+    let trackerPinnedId = "";
+    function trackerExpired(o) {
+      if (o.id === trackerPinnedId || (o.status === "cancelled" && o.cancel?.refundDue)) return false;
+      return Date.now() - Number(o.createdAtMs || 0) > 12 * 3600000;
+    }
+    function dismissTracker() {
+      trackerPinnedId = "";
+      localStorage.removeItem(KEYS.lastOrderId);
       startOrdersRealtimeSync();
       renderCustomerOrderTracker();
     }
@@ -2236,12 +2255,24 @@ service cloud.firestore {
       const box = document.getElementById("customer-order-tracker");
       if (!box) return;
       // ไม่แสดงกล่องติดตามออเดอร์ในหน้าหลัก (news) — แสดงเฉพาะในหน้าเพจลูกค้า (list/shop)
-      if (currentCustomerMode === "news") {
+      // และไม่แสดงตอนร้านกดดูหน้าร้านของตัวเอง เพราะเป็นบิลของลูกค้าที่เคยสั่งในเครื่องนี้
+      if (currentCustomerMode === "news" || merchantPreviewActive) {
         box.classList.add("hidden");
         return;
       }
       const lastId = localStorage.getItem(KEYS.lastOrderId);
-      const order = getOrders().find(o => o.id === lastId);
+      const lastOrder = getOrders().find(o => o.id === lastId);
+      const order = lastOrder && !trackerExpired(lastOrder) ? lastOrder : null;
+
+      // ในหน้าร้าน: แสดงเต็มเฉพาะบิลของร้านนั้น บิลร้านอื่นที่ยังไม่เสร็จย่อเหลือปุ่มเดียว
+      if (currentCustomerMode === "shop" && (!order || order.shopId !== selectedShopId)) {
+        const open = order && !isClosed(order.status);
+        box.classList.toggle("hidden", !open);
+        box.innerHTML = open
+          ? `<button type="button" onclick="setCustomerMode('list')" class="w-full text-left text-xs font-bold text-blue-800">📦 คุณมีบิลร้าน ${getShopById(order.shopId)?.name || order.shopName} ที่ยังไม่เสร็จ → แตะเพื่อดู</button>`
+          : "";
+        return;
+      }
 
       // บิลอื่นที่ยังไม่เสร็จของลูกค้าคนนี้ (สั่งหลายร้านพร้อมกัน) กดสลับไปดูรหัส OTP และสถานะได้
       const custUid = custAuth && custAuth.currentUser ? custAuth.currentUser.uid : "";
@@ -2258,7 +2289,7 @@ service cloud.firestore {
       }, 0);
       const lookupBarHtml = otherBillsHtml + `
         <div class="flex flex-wrap items-center gap-2 pt-1">
-          <input id="track-order-input" type="text" value="${lastId ? lastId : ""}" placeholder="กรอกรหัสออเดอร์ เช่น ORD-12345"
+          <input id="track-order-input" type="text" value="${order ? order.id : ""}" placeholder="กรอกรหัสออเดอร์ เช่น ORD-12345"
             class="flex-1 min-w-[180px] border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
           <button onclick="lookupOrderById(document.getElementById('track-order-input').value)"
             class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">ค้นหาบิล</button>
@@ -2323,6 +2354,7 @@ service cloud.firestore {
         ${riderInfo}
         ${CASE_LABEL[order.adminCase?.status] ? `<div class="bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 text-sm font-bold text-indigo-800">ผลจากแอดมิน: ${CASE_LABEL[order.adminCase.status]}</div>` : ""}
         <button type="button" onclick="openSlip('${order.id}')" class="w-full py-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold">🧾 ดู / บันทึกใบสรุปบิล</button>
+        ${isClosed(order.status) ? `<button type="button" onclick="dismissTracker()" class="w-full py-2 rounded-xl bg-white text-slate-500 border border-slate-300 text-xs font-bold">✕ ซ่อนบิลนี้</button>` : ""}
         ${lookupBarHtml}
       `;
     }
@@ -4501,7 +4533,8 @@ service cloud.firestore {
           if (fresh.length) speakThai(`มีออเดอร์ใหม่ ${fresh.length} รายการ กรุณาตรวจสอบยอดเงินเข้าค่ะ`);
         }
         // เก็บบิลอื่นในเครื่องไว้แค่บิลที่ลูกค้าเครื่องนี้สั่งล่าสุด
-        const others = getOrders().filter(o => !byId.has(o.id) && (kind === "order" ? true : o.id === lastId)).slice(0, 20);
+        // บิลของร้านนี้ที่เซิร์ฟเวอร์ไม่มีแล้ว (ถูกลบ) ต้องไม่ค้างในหน้าร้าน
+        const others = getOrders().filter(o => !byId.has(o.id) && (kind === "order" ? true : o.id === lastId && !(kind === "shop" && o.shopId === key))).slice(0, 20);
         const merged = valid.concat(others).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
         isApplyingRemoteOrders = true;
         try { saveOrders(merged); } finally { isApplyingRemoteOrders = false; }
@@ -4522,6 +4555,13 @@ service cloud.firestore {
           stop();
           ordersUnsubscribe = null;
           ordersListenerScope = null;
+          // บิลที่แอดมินลบแล้ว เซิร์ฟเวอร์จะตอบว่าไม่มีสิทธิ์อ่าน ให้เอาออกจากเครื่องด้วย
+          const gone = kind === "order" && err.code === "permission-denied" && getOrders().find(o => o.id === key);
+          if (gone && Date.now() - Number(gone.createdAtMs || 0) > 600000) {
+            saveOrders(getOrders().filter(o => o.id !== key));
+            if (localStorage.getItem(KEYS.lastOrderId) === key) localStorage.removeItem(KEYS.lastOrderId);
+            renderCustomerOrderTracker();
+          }
         }));
       });
       ordersUnsubscribe = stop;
