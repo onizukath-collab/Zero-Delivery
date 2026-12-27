@@ -16,9 +16,27 @@
       bar.textContent = "โค้ดแอปไม่ทำงาน อาจวางไฟล์ไม่ครบ กรุณาอัปโหลดไฟล์ใหม่ | " + (window.__err || "ไม่พบข้อความผิดพลาด");
       document.body.appendChild(bar);
     });
+    // เก็บสัญญาณ "ติดตั้งแอปได้" จากเบราว์เซอร์ไว้ให้ปุ่มติดตั้ง (โค้ดปุ่มอยู่ท้ายไฟล์)
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      window.__installEvt = e;
+      window.dispatchEvent(new Event("zd-installable"));
+    });
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>0% - ร้านได้เต็ม คนส่งได้ชัวร์</title>
+  <!-- ข้อความที่ขึ้นตอนแชร์ลิงก์ใน Facebook / LINE -->
+  <meta name="description" content="สั่งของจากร้านในชุมชนชลบุรี – บางแสน ร้านได้เต็ม ไม่หัก GP" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="0% Delivery" />
+  <meta property="og:title" content="0% - ร้านได้เต็ม คนส่งได้ชัวร์" />
+  <meta property="og:description" content="สั่งของจากร้านในชุมชนชลบุรี – บางแสน ร้านได้เต็ม ไม่หัก GP" />
+  <!-- ถ้าย้ายที่อยู่เว็บ ต้องแก้ลิงก์รูปบรรทัดล่างนี้ด้วย -->
+  <meta property="og:image" content="https://onizukath-collab.github.io/Zero-Delivery/share-cover.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="0% ร้านได้เต็ม คนส่งได้ชัวร์" />
+  <meta name="twitter:card" content="summary_large_image" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -98,11 +116,12 @@
       <!-- MODE A: NEWS LANDING (No Cart, No Shops) -->
       <div id="customer-mode-news" class="space-y-4">
         <div class="bg-gradient-to-r from-blue-700 to-indigo-700 text-white rounded-2xl p-6 shadow-lg">
-          <span class="inline-block bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1 rounded-full mb-2">บางปลาสร้อย – เฉลิมไทย ร้านชุมชน</span>
+          <span class="inline-block bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1 rounded-full mb-2">ชลบุรี – บางแสน ร้านชุมชน</span>
           <h2 id="hero-app-title" class="text-2xl sm:text-3xl font-extrabold mb-1">0% - ร้านได้เต็ม คนส่งได้ชัวร์</h2>
           <p class="text-blue-100 text-sm sm:text-base max-w-2xl">แพลตฟอร์มส่งของชุมชน 0% GP ไม่หักเปอร์เซ็นต์ร้านค้า ค่าส่งตามระยะทาง เงินค่าอาหารโอนตรงเข้าร้าน ยืนยันตัวตนไรเดอร์ครบทุกงาน</p>
           <div class="mt-4 flex flex-wrap gap-2">
             <button onclick="filterCategory('ทั้งหมด')" class="bg-white text-blue-700 font-bold px-5 py-2.5 rounded-xl text-sm shadow hover:bg-blue-50">เลือกดูร้านค้าทั้งหมด →</button>
+            <button id="install-hero-btn" type="button" style="display:none" onclick="zdInstall.open()" class="bg-amber-400 text-slate-900 font-bold px-5 py-2.5 rounded-xl text-sm shadow hover:bg-amber-300">📲 ติดตั้งแอป</button>
           </div>
         </div>
 
@@ -6148,6 +6167,133 @@ service cloud.firestore {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
+</script>
+
+<!-- ===== หน้าต่างติดตั้งแอป ===== -->
+<script>
+  // แยกสคริปต์: ถ้าส่วนนี้มีปัญหา แอปหลักยังทำงานได้
+  (function () {
+    const ua = navigator.userAgent;
+    const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    const isLine = /\bLine\//i.test(ua);
+    // เบราว์เซอร์ในแอปอื่น (Facebook, Messenger, LINE ฯลฯ) ติดตั้งแอปไม่ได้ ต้องพาออกไปเบราว์เซอร์จริงก่อน
+    const inApp = isLine || /FBAN|FBAV|FB_IAB|Instagram|musical_ly|Bytedance|TikTok|; wv\)/i.test(ua);
+    const appName = isLine ? "LINE" : /Messenger|Orca/i.test(ua) ? "Messenger" : /Instagram/i.test(ua) ? "Instagram"
+      : /FBAN|FBAV|FB_IAB/.test(ua) ? "Facebook" : /musical_ly|Bytedance|TikTok/i.test(ua) ? "TikTok" : "แอปอื่น";
+    const LATER_KEY = "zd_install_later", DONE_KEY = "zd_installed";
+    const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+    const set = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+    const standalone = () => navigator.standalone === true
+      || ["standalone", "fullscreen", "minimal-ui"].some(m => window.matchMedia(`(display-mode: ${m})`).matches);
+
+    const here = new URL(location.href);
+    const forced = here.searchParams.get("install") === "1"; // มาจากปุ่ม "เปิดใน Chrome"
+    ["install", "fbclid", "openExternalBrowser"].forEach(p => here.searchParams.delete(p));
+    if (forced) history.replaceState(null, "", here.href);
+    const linkWith = (key) => { const u = new URL(here.href); u.searchParams.set(key, "1"); return u.href; };
+
+    const step = (n, t) => `<div style="display:flex;gap:10px;align-items:flex-start;text-align:left"><b style="flex:none;width:24px;height:24px;border-radius:99px;background:#1d4ed8;color:#fff;text-align:center;line-height:24px;font-size:13px">${n}</b><span>${t}</span></div>`;
+    const BTN = "display:block;width:100%;box-sizing:border-box;padding:14px;border:0;border-radius:12px;background:#1d4ed8;color:#fff;font-size:16px;font-weight:700;text-align:center;text-decoration:none";
+    const COPY = `<button type="button" onclick="zdInstall.copy(this)" style="${BTN};background:#eff6ff;color:#1d4ed8;font-size:14px;padding:10px">คัดลอกลิงก์</button>`;
+
+    function content() {
+      if (inApp) {
+        const why = `<p>หน้านี้เปิดอยู่ใน ${appName} จึงติดตั้งแอปไม่ได้ และบิลที่สั่งในหน้านี้จะไม่ตามไปในแอป</p>`;
+        if (isLine) return why + `<a href="${linkWith("openExternalBrowser")}" style="${BTN}">เปิดในเบราว์เซอร์เพื่อติดตั้ง</a>` + COPY;
+        if (isAndroid) {
+          const u = new URL(linkWith("install"));
+          const intent = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=${u.protocol.slice(0, -1)};action=android.intent.action.VIEW;package=com.android.chrome;end`;
+          return why + `<a href="${intent}" style="${BTN}">เปิดใน Chrome เพื่อติดตั้ง</a>
+            <p style="font-size:13px;color:#64748b">กดแล้วไม่ไป? แตะ ⋮ มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์" หรือคัดลอกลิงก์ไปวางใน Chrome</p>` + COPY;
+        }
+        return why + step(1, `แตะปุ่ม ⋯ ของ ${appName}`) + step(2, `เลือก "เปิดในเบราว์เซอร์" หรือ "เปิดใน Safari"`)
+          + step(3, "ทำตามขั้นตอนติดตั้งที่จะขึ้นในหน้านั้น") + COPY;
+      }
+      if (isIOS) return `<p>สั่งของและดูสถานะบิลได้จากไอคอนบนหน้าจอโฮม ควรติดตั้งก่อนสั่ง</p>`
+        + step(1, "แตะปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น)") + step(2, `เลื่อนหา "เพิ่มไปยังหน้าจอโฮม"`) + step(3, `แตะ "เพิ่ม" แล้วเปิดจากไอคอน ZeroDelivery`);
+      if (window.__installEvt) return `<p>เปิดเร็วจากหน้าจอโฮม ไม่ต้องหาลิงก์ใหม่ ไม่เปลืองพื้นที่เครื่อง</p>
+        <button type="button" onclick="zdInstall.run()" style="${BTN}">📲 ติดตั้งแอป</button>`;
+      if (/SamsungBrowser/i.test(ua)) return step(1, "แตะเมนู ☰ มุมขวาล่าง") + step(2, `เลือก "เพิ่มหน้าไปที่" แล้วเลือก "หน้าจอหลัก"`) + step(3, "เปิดจากไอคอน ZeroDelivery บนหน้าจอ");
+      return step(1, "แตะ ⋮ มุมขวาบนของเบราว์เซอร์") + step(2, `เลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"`) + step(3, "เปิดจากไอคอน ZeroDelivery บนหน้าจอ")
+        + `<p style="font-size:13px;color:#64748b">ถ้าติดตั้งไว้แล้ว ให้เปิดจากไอคอนได้เลย</p>`;
+    }
+
+    function draw(title, body, closeText) {
+      let box = document.getElementById("install-modal");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "install-modal";
+        box.style.cssText = "position:fixed;inset:0;z-index:3000;background:rgba(15,23,42,.7);display:flex;align-items:flex-end;justify-content:center";
+        document.body.appendChild(box);
+      }
+      box.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="install-title" style="background:#fff;color:#334155;width:100%;max-width:440px;box-sizing:border-box;max-height:90vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px;display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.5">
+        <div style="display:flex;align-items:center;gap:12px"><img src="./icon-192.png" alt="" onerror="this.remove()" style="width:52px;height:52px;border-radius:12px">
+          <h2 id="install-title" style="margin:0;font-size:19px;font-weight:800;color:#0f172a">${title}</h2></div>
+        ${body}
+        <button type="button" onclick="zdInstall.later()" style="border:0;background:none;padding:10px;color:#64748b;font-size:14px;font-weight:600">${closeText}</button></div>`;
+    }
+    const isOpen = () => !!document.getElementById("install-modal");
+    const close = () => document.getElementById("install-modal")?.remove();
+    const open = () => draw("ติดตั้งแอป 0%", content(), inApp ? "ใช้งานในหน้านี้ต่อ" : "ไว้ทีหลัง");
+    let installing = false;
+
+    window.zdInstall = {
+      open,
+      later() { if (!installing) set(LATER_KEY, String(Date.now())); installing = false; close(); },
+      async run() {
+        const evt = window.__installEvt;
+        if (!evt) return open();
+        window.__installEvt = null; // ใช้ได้ครั้งเดียว เบราว์เซอร์จะส่งให้ใหม่เอง
+        evt.prompt();
+        const { outcome } = await evt.userChoice;
+        if (outcome !== "accepted") return zdInstall.later();
+        installing = true;
+        draw("กำลังติดตั้ง", "<p>รอไอคอน ZeroDelivery ขึ้นบนหน้าจอโฮมสักครู่ แล้วเปิดใช้งานจากไอคอนนั้นได้เลย</p>", "ตกลง");
+      },
+      async copy(btn) {
+        let ok = false;
+        try { await navigator.clipboard.writeText(here.href); ok = true; } catch {
+          const t = document.createElement("textarea");
+          t.value = here.href;
+          document.body.appendChild(t);
+          t.select();
+          try { ok = document.execCommand("copy"); } catch {}
+          t.remove();
+        }
+        if (ok) btn.textContent = "✓ คัดลอกแล้ว นำไปวางในเบราว์เซอร์";
+        else prompt("คัดลอกลิงก์นี้", here.href);
+      }
+    };
+
+    function refreshButton() {
+      const btn = document.getElementById("install-hero-btn");
+      if (btn) btn.style.display = !standalone() && (isIOS || isAndroid || inApp || window.__installEvt) ? "" : "none";
+    }
+    window.addEventListener("zd-installable", () => {
+      set(DONE_KEY, null); // เบราว์เซอร์ยืนยันว่ายังไม่ได้ติดตั้ง (หรือลบไปแล้ว)
+      refreshButton();
+      if (isOpen() && !installing) open();
+      else autoOpen();
+    });
+    window.addEventListener("appinstalled", () => { set(DONE_KEY, "1"); window.__installEvt = null; refreshButton(); });
+
+    // เด้งเองครั้งเดียวตอนเปิดหน้า: เฉพาะมือถือที่ยังไม่ติดตั้ง และไม่ได้กด "ไว้ทีหลัง" ใน 3 วัน
+    const openedAt = Date.now();
+    let autoDone = false;
+    function autoOpen() {
+      if (autoDone || isOpen() || standalone() || !(isIOS || isAndroid)) return;
+      if (here.searchParams.has("order") || here.searchParams.get("role") === "admin") return;
+      if (!forced && (get(DONE_KEY) || Date.now() - Number(get(LATER_KEY) || 0) < 3 * 86400000)) return;
+      if (Date.now() - openedAt > 8000 || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return; // อย่าขัดจังหวะคนที่กำลังใช้งาน
+      autoDone = true;
+      open();
+    }
+    if (standalone()) set(DONE_KEY, "1");
+    refreshButton();
+    if (inApp || isIOS || window.__installEvt) autoOpen();
+    else setTimeout(autoOpen, 3000); // Android: รอเบราว์เซอร์ส่งปุ่มติดตั้งมาก่อน
+  })();
 </script>
 </body>
 </html>
